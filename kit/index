@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Woody Woods Party Board – Interaktives Spielbrett</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: radial-gradient(circle at top, #1b4332 0%, #081c15 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+      letter-spacing: 0.02em;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(52, 211, 153, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(52, 211, 153, 0.7);
+    }
+
+    /* Board SVG & Interactivity */
+    #board-svg {
+      filter: drop-shadow(0 20px 35px rgba(0, 0, 0, 0.55));
+      touch-action: manipulation;
+    }
+
+    .board-node {
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .board-node:hover {
+      filter: brightness(1.15);
+    }
+    .board-node.selected-node circle.node-ring {
+      stroke: #fde047;
+      stroke-width: 5;
+      filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.9));
+    }
+
+    /* Player Token Animations */
+    .player-token {
+      cursor: grab;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .player-token:active {
+      cursor: grabbing;
+    }
+    .player-token.dragging {
+      transition: none !important;
+      filter: drop-shadow(0 14px 16px rgba(0,0,0,0.65));
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.18); opacity: 0.45; }
+    }
+    .active-aura {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pulseRing 1.5s infinite ease-in-out;
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .landmark-bob {
+      animation: floatBob 3s infinite ease-in-out;
+    }
+
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.12); }
+      50% { transform: rotate(14deg) scale(1.18); }
+      75% { transform: rotate(-8deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dice-rolling {
+      animation: diceRoll 0.45s ease-in-out infinite;
+    }
+
+    .glass-panel {
+      background: rgba(15, 29, 24, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(110, 231, 183, 0.2);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-party {
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-party:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+    .btn-party:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-emerald-500/25 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 flex items-center justify-center shadow-lg border-2 border-yellow-200 text-slate-900 font-display text-xl font-bold">
+          ★
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-white leading-tight flex items-center gap-2">
+            Woody Woods Party Board
+            <span class="hidden sm:inline-block text-xs font-body font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              Interaktive Karte
+            </span>
+          </h1>
+          <p class="text-xs text-emerald-200/80 hidden md:block">
+            Bewege Figuren per Klick, Drag & Drop oder Würfel – und sieh sofort, welches Spiel auf jedem Feld wartet!
+          </p>
+        </div>
+      </div>
+
+      <!-- Toolbar Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="togglePopupBannerSetting()" id="btn-popup-toggle"
+          class="btn-party px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs sm:text-sm font-bold text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5"
+          title="Pop-up beim Landen auf einem Feld ein-/ausschalten">
+          <span>🔔</span>
+          <span class="hidden sm:inline">Pop-up:</span>
+          <span id="popup-status-label" class="text-amber-300">AN</span>
+        </button>
+
+        <button onclick="openEditorModal()"
+          class="btn-party px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-xs sm:text-sm font-bold text-white border border-indigo-300/40 flex items-center gap-1.5">
+          <span>✏️</span>
+          <span>Spiele bearbeiten</span>
+        </button>
+
+        <button onclick="exportForGitHubPages()"
+          class="btn-party px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-xs sm:text-sm font-bold text-white border border-emerald-200/40 flex items-center gap-1.5">
+          <span>⬇️</span>
+          <span>GitHub Pages (<code class="font-mono text-xs">index.html</code>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT / CENTER: INTERACTIVE GAME BOARD (8 Cols on XL) -->
+    <section class="xl:col-span-8 flex flex-col gap-3">
+
+      <!-- Player Roster & Dice Control Bar -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <!-- 4 Players Selector -->
+        <div id="player-cards-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Dice & Movement Controls -->
+        <div class="flex items-center justify-between lg:justify-end gap-2.5 bg-slate-900/75 p-2 rounded-xl border border-emerald-500/20">
+          <div class="flex items-center gap-2">
+            <div id="dice-box"
+              class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-500 border-2 border-white shadow-lg flex items-center justify-center font-display text-2xl font-bold text-slate-900">
+              🎲
+            </div>
+            <div class="text-xs">
+              <div class="text-emerald-300/80 font-bold uppercase tracking-wider">Aktiver Zug</div>
+              <div id="active-player-label" class="font-display text-base text-white">Yoshi</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-roll-dice" onclick="rollDiceAndMove()"
+              class="btn-party px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-sm sm:text-base border border-yellow-200">
+              Würfeln (1–10)
+            </button>
+            <button onclick="resetAllPlayers()"
+              class="btn-party p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600/50 text-xs font-bold"
+              title="Alle Figuren zurück zum Start">
+              ↺
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Board Container with Zoom Controls -->
+      <div id="board-wrapper" class="relative glass-panel rounded-3xl p-2 sm:p-3 overflow-hidden">
+        <!-- Floating Controls inside Board -->
+        <div class="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 text-xs text-emerald-100">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span>Klicke ein Feld an oder ziehe eine Figur dorthin</span>
+        </div>
+
+        <div class="absolute top-4 right-4 z-20 flex items-center gap-1.5">
+          <button onclick="changeZoom(-0.15)" class="w-8 h-8 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-white font-bold border border-white/15 shadow">−</button>
+          <button onclick="resetZoom()" class="px-2.5 h-8 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-xs font-bold text-emerald-300 border border-white/15 shadow" id="zoom-label">100%</button>
+          <button onclick="changeZoom(0.15)" class="w-8 h-8 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-white font-bold border border-white/15 shadow">+</button>
+          <button onclick="toggleFullscreenBoard()" class="px-2.5 h-8 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-xs font-bold text-amber-300 border border-white/15 shadow" title="Vollbild">⛶</button>
+        </div>
+
+        <!-- Fork Choice Overlay Prompt (appears when player reaches a fork during dice move) -->
+        <div id="fork-prompt" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-20 bg-slate-950/95 border-2 border-amber-400 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3">
+          <span class="text-2xl">🪧</span>
+          <div>
+            <div class="font-display text-sm text-amber-300">Weggabelung erreicht!</div>
+            <div class="text-xs text-slate-200">Klicke auf einen der blinkenden gelben Richtungspfeile auf dem Brett.</div>
+          </div>
+        </div>
+
+        <!-- Scrollable / Zoomable SVG Stage -->
+        <div id="svg-scroll-container" class="w-full overflow-auto rounded-2xl bg-[#2d6a4f]">
+          <div id="svg-zoom-target" class="w-full origin-top-left transition-transform duration-200">
+            <svg id="board-svg" viewBox="0 0 1200 860" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Grass & Forest Gradients -->
+                <radialGradient id="meadowGrad" cx="50%" cy="55%" r="65%">
+                  <stop offset="0%" stop-color="#58b847" />
+                  <stop offset="55%" stop-color="#3d9936" />
+                  <stop offset="100%" stop-color="#276e28" />
+                </radialGradient>
+
+                <radialGradient id="darkForestGrad" cx="35%" cy="25%" r="60%">
+                  <stop offset="0%" stop-color="#3a5a6b" />
+                  <stop offset="65%" stop-color="#294352" />
+                  <stop offset="100%" stop-color="#1b2e3b" />
+                </radialGradient>
+
+                <radialGradient id="pondGrad" cx="45%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#a5d8ff" />
+                  <stop offset="65%" stop-color="#66a8d6" />
+                  <stop offset="100%" stop-color="#3b7ea8" />
+                </radialGradient>
+
+                <linearGradient id="pathFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5df9d" />
+                  <stop offset="50%" stop-color="#ecd084" />
+                  <stop offset="100%" stop-color="#dfc06d" />
+                </linearGradient>
+
+                <linearGradient id="goldStatueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fde047" />
+                  <stop offset="45%" stop-color="#ca8a04" />
+                  <stop offset="100%" stop-color="#713f12" />
+                </linearGradient>
+
+                <linearGradient id="purpleCrownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#a855f7" />
+                  <stop offset="60%" stop-color="#6b21a8" />
+                  <stop offset="100%" stop-color="#3b0764" />
+                </linearGradient>
+
+                <linearGradient id="greenCrownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#4ade80" />
+                  <stop offset="60%" stop-color="#16a34a" />
+                  <stop offset="100%" stop-color="#14532d" />
+                </linearGradient>
+
+                <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.38" />
+                </filter>
+
+                <filter id="glowYellow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- LAYER 1: TERRAIN & BIOMES -->
+              <g id="layer-terrain">
+                <!-- Base Lush Green Meadow -->
+                <rect x="0" y="0" width="1200" height="860" fill="url(#meadowGrad)" />
+
+                <!-- Upper Left Darker Mystical Woods Clearing -->
+                <path d="M 0,0 L 880,0 C 875,180 860,310 735,385 C 585,465 360,515 180,455 C 75,415 0,340 0,240 Z"
+                      fill="url(#darkForestGrad)" opacity="0.92" />
+                <!-- Soft Meadow Rim around Dark Woods -->
+                <path d="M 880,0 C 875,180 860,310 735,385 C 585,465 360,515 180,455 C 75,415 0,340 0,240"
+                      fill="none" stroke="#224a38" stroke-width="14" opacity="0.45" />
+
+                <!-- Right Side Pond -->
+                <g transform="translate(1035, 315)">
+                  <ellipse cx="0" cy="0" rx="115" ry="62" fill="#8bb979" opacity="0.7" />
+                  <path d="M -95,-10 C -105,-42 -45,-58 10,-48 C 65,-38 112,-15 98,22 C 85,55 15,52 -35,44 C -82,36 -88,18 -95,-10 Z"
+                        fill="url(#pondGrad)" stroke="#cce8f4" stroke-width="4" />
+                  <!-- Water Ripples & Stepping Stones -->
+                  <ellipse cx="-25" cy="-12" rx="28" ry="8" fill="none" stroke="#e0f2fe" stroke-width="2" opacity="0.6" />
+                  <ellipse cx="32" cy="14" rx="22" ry="6" fill="none" stroke="#e0f2fe" stroke-width="2" opacity="0.5" />
+                  <ellipse cx="-55" cy="18" rx="14" ry="8" fill="#94a3b8" stroke="#64748b" stroke-width="2" />
+                  <ellipse cx="-28" cy="26" rx="11" ry="6" fill="#94a3b8" stroke="#64748b" stroke-width="2" />
+                </g>
+
+                <!-- Decorative Grass Patches, Flowers & Little Mushrooms -->
+                <g id="layer-foliage-details"></g>
+              </g>
+
+              <!-- LAYER 2: SANDY BOARD ROADS & WOODEN BRIDGES -->
+              <g id="layer-roads">
+                <!-- Road Outer Border (Warm Brown) -->
+                <g stroke="#b69447" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                  <!-- Outer Main Loop -->
+                  <path d="M 1035,785 L 985,745 L 985,465 C 985,295 895,185 735,155 C 545,125 320,135 205,185 C 125,220 115,335 165,435 C 145,530 165,645 205,735 C 245,785 415,790 525,755 C 625,785 845,775 985,745" />
+                  <!-- Upper Vertical Connector -->
+                  <path d="M 380,152 L 395,435" />
+                  <!-- Middle Horizontal Connector -->
+                  <path d="M 165,435 C 335,455 565,445 735,365 C 805,325 825,245 805,172" />
+                  <!-- Central Diagonal-Right Bridge -->
+                  <path d="M 615,408 C 665,475 725,495 985,485" />
+                  <!-- Lower Inner Loop (Past Happy Tree) -->
+                  <path d="M 205,655 C 315,665 445,660 545,615 C 625,575 705,545 745,492" />
+                  <!-- Lower Vertical Connector -->
+                  <path d="M 545,615 L 525,755" />
+                  <!-- Lower Right Diagonal Connector -->
+                  <path d="M 715,545 C 765,615 805,665 815,762" />
+                  <!-- Middle-Right Horizontal Shortcut -->
+                  <path d="M 795,655 L 985,685" />
+                </g>
+
+                <!-- Road Inner Fill (Creamy Sand) -->
+                <g stroke="url(#pathFillGrad)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                  <path d="M 1035,785 L 985,745 L 985,465 C 985,295 895,185 735,155 C 545,125 320,135 205,185 C 125,220 115,335 165,435 C 145,530 165,645 205,735 C 245,785 415,790 525,755 C 625,785 845,775 985,745" />
+                  <path d="M 380,152 L 395,435" />
+                  <path d="M 165,435 C 335,455 565,445 735,365 C 805,325 825,245 805,172" />
+                  <path d="M 615,408 C 665,475 725,495 985,485" />
+                  <path d="M 205,655 C 315,665 445,660 545,615 C 625,575 705,545 745,492" />
+                  <path d="M 545,615 L 525,755" />
+                  <path d="M 715,545 C 765,615 805,665 815,762" />
+                  <path d="M 795,655 L 985,685" />
+                </g>
+
+                <!-- Wooden Gate Bridges (like the key gates on the reference map) -->
+                <g transform="translate(388, 315)" filter="url(#softShadow)">
+                  <rect x="-46" y="-12" width="92" height="24" rx="5" fill="#b45309" stroke="#78350f" stroke-width="3" />
+                  <line x1="-25" y1="-12" x2="-25" y2="12" stroke="#78350f" stroke-width="2" />
+                  <line x1="25" y1="-12" x2="25" y2="12" stroke="#78350f" stroke-width="2" />
+                  <circle cx="0" cy="0" r="10" fill="#fef08a" stroke="#a16207" stroke-width="2" />
+                  <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="bold" fill="#78350f">🔑</text>
+                </g>
+
+                <g transform="translate(808, 656)" filter="url(#softShadow)">
+                  <rect x="-46" y="-12" width="92" height="24" rx="5" fill="#b45309" stroke="#78350f" stroke-width="3" />
+                  <line x1="-25" y1="-12" x2="-25" y2="12" stroke="#78350f" stroke-width="2" />
+                  <line x1="25" y1="-12" x2="25" y2="12" stroke="#78350f" stroke-width="2" />
+                  <circle cx="0" cy="0" r="10" fill="#fef08a" stroke="#a16207" stroke-width="2" />
+                  <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="bold" fill="#78350f">🔑</text>
+                </g>
+
+                <!-- Painted Fork Junction Arrows on Road -->
+                <g fill="#78350f" opacity="0.85">
+                  <!-- Fork at Node 17 (Bottom-Left) -->
+                  <path d="M 205,642 L 222,642 L 222,636 L 234,645 L 222,654 L 222,648 L 205,648 Z" />
+                  <path d="M 212,645 L 220,628 L 214,625 L 226,618 L 230,631 L 225,629 L 217,647 Z" />
+                  <!-- Fork at Node 38 (Middle-Left) -->
+                  <path d="M 380,432 L 402,432 L 402,426 L 414,435 L 402,444 L 402,438 L 380,438 Z" />
+                  <path d="M 392,435 L 392,415 L 386,415 L 395,403 L 404,415 L 398,415 L 398,435 Z" />
+                  <!-- Fork at Node 10 (Bottom-Middle-Right) -->
+                  <path d="M 756,755 L 732,755 L 732,749 L 720,758 L 732,767 L 732,761 L 756,761 Z" />
+                </g>
+
+                <!-- White Grass Directional Arrows (Matching Reference Image) -->
+                <g fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#softShadow)">
+                  <!-- Bottom right pointing left -->
+                  <path d="M 945,795 L 895,802 L 897,810 L 878,800 L 893,786 L 894,794 L 944,787 Z" />
+                  <!-- Bottom center pointing inward -->
+                  <path d="M 465,815 L 505,798 L 502,791 L 520,795 L 510,811 L 507,804 L 468,821 Z" />
+                  <path d="M 605,812 L 565,796 L 568,789 L 550,794 L 561,810 L 563,803 L 602,818 Z" />
+                  <!-- Bottom left pointing down -->
+                  <path d="M 155,695 L 168,735 L 175,732 L 169,750 L 154,740 L 161,737 L 148,698 Z" />
+                  <!-- Under Happy Tree pointing left -->
+                  <path d="M 455,688 L 410,693 L 411,700 L 394,691 L 408,678 L 409,685 L 454,680 Z" />
+                  <!-- Middle left pointing up -->
+                  <path d="M 112,475 L 122,425 L 115,423 L 127,408 L 136,427 L 129,426 L 119,476 Z" />
+                  <!-- Under Dark Woods pointing right -->
+                  <path d="M 235,478 L 305,488 L 306,480 L 323,493 L 303,502 L 304,495 L 234,485 Z" />
+                  <!-- Top left pointing up-right -->
+                  <path d="M 105,215 L 138,175 L 132,170 L 151,164 L 149,184 L 143,179 L 111,219 Z" />
+                  <!-- Top inner pointing right -->
+                  <path d="M 435,182 L 490,178 L 489,171 L 507,181 L 491,192 L 490,185 L 435,189 Z" />
+                  <!-- Middle inner pointing right -->
+                  <path d="M 575,375 L 628,364 L 626,357 L 645,364 L 631,378 L 629,371 L 577,382 Z" />
+                  <!-- Top right pointing down-right -->
+                  <path d="M 785,102 L 840,118 L 842,111 L 856,126 L 836,132 L 838,125 L 783,109 Z" />
+                  <!-- Right side pointing down -->
+                  <path d="M 1028,495 L 1030,545 L 1037,545 L 1027,562 L 1016,545 L 1023,545 L 1021,495 Z" />
+                  <!-- Middle right pointing right -->
+                  <path d="M 885,522 L 938,522 L 938,515 L 955,525 L 938,535 L 938,528 L 885,528 Z" />
+                </g>
+              </g>
+
+              <!-- LAYER 3: BOARD SPACES / NODES (Rendered via JS) -->
+              <g id="layer-nodes"></g>
+
+              <!-- LAYER 4: LANDMARKS, TREES, STATUES & NPC BOOTHS -->
+              <g id="layer-landmarks">
+                <!-- 1. GRUMPY PURPLE TREE (Top Left) -->
+                <g transform="translate(245, 78)" filter="url(#softShadow)">
+                  <!-- Trunk & Roots -->
+                  <path d="M -32,48 C -30,10 -22,-10 0,-10 C 22,-10 30,10 32,48 L 42,58 L -42,58 Z" fill="#3b4d6b" stroke="#1e293b" stroke-width="3" />
+                  <!-- Grumpy Face -->
+                  <path d="M -18,18 L -5,24 M 18,18 L 5,24" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="-11" cy="27" r="3.5" fill="#fde047" />
+                  <circle cx="11" cy="27" r="3.5" fill="#fde047" />
+                  <path d="M -14,42 Q 0,34 14,42" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- Lush Purple Canopy -->
+                  <circle cx="0" cy="-28" r="44" fill="url(#purpleCrownGrad)" />
+                  <circle cx="-34" cy="-15" r="32" fill="url(#purpleCrownGrad)" />
+                  <circle cx="34" cy="-15" r="32" fill="url(#purpleCrownGrad)" />
+                  <circle cx="-22" cy="-42" r="28" fill="#9333ea" opacity="0.85" />
+                  <circle cx="22" cy="-42" r="28" fill="#7e22ce" opacity="0.85" />
+                  <!-- Starry Leaves Accent -->
+                  <circle cx="-12" cy="-35" r="3" fill="#e9d5ff" opacity="0.8" />
+                  <circle cx="18" cy="-22" r="2.5" fill="#e9d5ff" opacity="0.8" />
+                </g>
+
+                <!-- 2. HAPPY GREEN TREE (Bottom Left) -->
+                <g transform="translate(310, 565)" filter="url(#softShadow)">
+                  <!-- Warm Brown Trunk -->
+                  <path d="M -34,54 C -30,14 -22,-5 0,-5 C 22,-5 30,14 34,54 L 46,64 L -46,64 Z" fill="#854d0e" stroke="#422006" stroke-width="3" />
+                  <!-- Happy Eyes & Smile -->
+                  <ellipse cx="-11" cy="22" rx="4" ry="7" fill="#1e1b18" />
+                  <ellipse cx="11" cy="22" rx="4" ry="7" fill="#1e1b18" />
+                  <circle cx="-10" cy="19" r="1.5" fill="#ffffff" />
+                  <circle cx="12" cy="19" r="1.5" fill="#ffffff" />
+                  <path d="M -15,36 Q 0,48 15,36" fill="none" stroke="#1e1b18" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- Bright Green Canopy -->
+                  <circle cx="0" cy="-24" r="46" fill="url(#greenCrownGrad)" />
+                  <circle cx="-36" cy="-10" r="33" fill="url(#greenCrownGrad)" />
+                  <circle cx="36" cy="-10" r="33" fill="url(#greenCrownGrad)" />
+                  <circle cx="-20" cy="-38" r="28" fill="#4ade80" opacity="0.7" />
+                  <circle cx="20" cy="-36" r="26" fill="#22c55e" opacity="0.8" />
+                </g>
+
+                <!-- 3. THREE GOLDEN KOOPA BANK STATUES -->
+                <!-- Statue 1: Top Center -->
+                <g transform="translate(520, 62)" filter="url(#softShadow)">
+                  <rect x="-32" y="18" width="64" height="24" rx="5" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <circle cx="0" cy="-6" r="24" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <path d="M -22,-14 Q 0,-36 22,-14 Z" fill="#fef08a" stroke="#713f12" stroke-width="2" />
+                  <circle cx="-8" cy="-4" r="5" fill="#422006" />
+                  <circle cx="8" cy="-4" r="5" fill="#422006" />
+                  <!-- Coin Counter Bubble -->
+                  <g transform="translate(42, -16)">
+                    <rect x="0" y="-18" width="84" height="36" rx="18" fill="#0f172a" stroke="#fde047" stroke-width="2" />
+                    <circle cx="20" cy="0" r="11" fill="#facc15" stroke="#ca8a04" stroke-width="2" />
+                    <text x="20" y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="#713f12">I</text>
+                    <text id="bank-coins-1" x="54" y="6" text-anchor="middle" font-family="Fredoka" font-size="18" font-weight="bold" fill="#ffffff">15</text>
+                  </g>
+                </g>
+
+                <!-- Statue 2: Center Inner Woods -->
+                <g transform="translate(480, 325)" filter="url(#softShadow)">
+                  <rect x="-32" y="18" width="64" height="24" rx="5" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <circle cx="0" cy="-6" r="24" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <path d="M -22,-14 Q 0,-36 22,-14 Z" fill="#fef08a" stroke="#713f12" stroke-width="2" />
+                  <circle cx="-8" cy="-4" r="5" fill="#422006" />
+                  <circle cx="8" cy="-4" r="5" fill="#422006" />
+                  <g transform="translate(-42, -52)">
+                    <rect x="0" y="-18" width="84" height="36" rx="18" fill="#0f172a" stroke="#fde047" stroke-width="2" />
+                    <circle cx="20" cy="0" r="11" fill="#facc15" stroke="#ca8a04" stroke-width="2" />
+                    <text x="20" y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="#713f12">I</text>
+                    <text id="bank-coins-2" x="54" y="6" text-anchor="middle" font-family="Fredoka" font-size="18" font-weight="bold" fill="#ffffff">20</text>
+                  </g>
+                </g>
+
+                <!-- Statue 3: Right by the Pond -->
+                <g transform="translate(1055, 435)" filter="url(#softShadow)">
+                  <rect x="-32" y="18" width="64" height="24" rx="5" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <circle cx="0" cy="-6" r="24" fill="url(#goldStatueGrad)" stroke="#422006" stroke-width="2.5" />
+                  <path d="M -22,-14 Q 0,-36 22,-14 Z" fill="#fef08a" stroke="#713f12" stroke-width="2" />
+                  <circle cx="-8" cy="-4" r="5" fill="#422006" />
+                  <circle cx="8" cy="-4" r="5" fill="#422006" />
+                  <g transform="translate(36, 12)">
+                    <rect x="0" y="-18" width="84" height="36" rx="18" fill="#0f172a" stroke="#fde047" stroke-width="2" />
+                    <circle cx="20" cy="0" r="11" fill="#facc15" stroke="#ca8a04" stroke-width="2" />
+                    <text x="20" y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="#713f12">I</text>
+                    <text id="bank-coins-3" x="54" y="6" text-anchor="middle" font-family="Fredoka" font-size="18" font-weight="bold" fill="#ffffff">10</text>
+                  </g>
+                </g>
+
+                <!-- 4. SPECIAL ROADSIDE NPCs & BOOTHS -->
+                <!-- Star Spot (Bottom Left-Center) -->
+                <g transform="translate(425, 718)" class="landmark-bob" filter="url(#softShadow)" style="cursor:pointer" onclick="selectNode(22)">
+                  <path d="M -26,-16 A 26,26 0 1,1 26,-16 L 0,24 Z" fill="#0f172a" stroke="#fde047" stroke-width="2.5" />
+                  <polygon points="0,-32 6,-20 19,-18 9,-9 12,4 0,-2 -12,4 -9,-9 -19,-18 -6,-20" fill="#fde047" stroke="#ca8a04" stroke-width="1.5" />
+                </g>
+
+                <!-- Toad Shop 1 (Bottom Center) -->
+                <g transform="translate(605, 708)" class="landmark-bob" filter="url(#softShadow)" style="cursor:pointer" onclick="selectNode(14)">
+                  <path d="M -24,-14 A 24,24 0 1,1 24,-14 L 0,22 Z" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+                  <ellipse cx="0" cy="-18" rx="17" ry="12" fill="#ffffff" />
+                  <circle cx="-8" cy="-19" r="4" fill="#ef4444" />
+                  <circle cx="8" cy="-19" r="4" fill="#ef4444" />
+                  <circle cx="0" cy="-7" r="9" fill="#fed7aa" />
+                  <circle cx="-3" cy="-8" r="1.5" fill="#0f172a" />
+                  <circle cx="3" cy="-8" r="1.5" fill="#0f172a" />
+                </g>
+
+                <!-- Toad Shop 2 (Top Right) -->
+                <g transform="translate(1005, 225)" class="landmark-bob" filter="url(#softShadow)" style="cursor:pointer" onclick="selectNode(58)">
+                  <path d="M -24,-14 A 24,24 0 1,1 24,-14 L 0,22 Z" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+                  <ellipse cx="0" cy="-18" rx="17" ry="12" fill="#ffffff" />
+                  <circle cx="-8" cy="-19" r="4" fill="#facc15" />
+                  <circle cx="8" cy="-19" r="4" fill="#facc15" />
+                  <circle cx="0" cy="-7" r="9" fill="#fed7aa" />
+                  <circle cx="-3" cy="-8" r="1.5" fill="#0f172a" />
+                  <circle cx="3" cy="-8" r="1.5" fill="#0f172a" />
+                </g>
+
+                <!-- Boo / Buu Huu (Top Center-Right) -->
+                <g transform="translate(685, 88)" class="landmark-bob" filter="url(#softShadow)" style="cursor:pointer" onclick="selectNode(53)">
+                  <path d="M -24,-14 A 24,24 0 1,1 24,-14 L 0,22 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="2" />
+                  <circle cx="0" cy="-14" r="15" fill="#ffffff" />
+                  <path d="M -15,-14 Q -22,-10 -16,-6" fill="#ffffff" />
+                  <path d="M 15,-14 Q 22,-10 16,-6" fill="#ffffff" />
+                  <circle cx="-5" cy="-17" r="2" fill="#0f172a" />
+                  <circle cx="5" cy="-17" r="2" fill="#0f172a" />
+                  <path d="M -6,-10 Q 0,-4 6,-10 Z" fill="#ef4444" />
+                </g>
+
+                <!-- Monty Mole (Center Woods) -->
+                <g transform="translate(695, 290)" class="landmark-bob" filter="url(#softShadow)" style="cursor:pointer" onclick="selectNode(44)">
+                  <path d="M -24,-14 A 24,24 0 1,1 24,-14 L 0,22 Z" fill="#0f172a" stroke="#d97706" stroke-width="2" />
+                  <circle cx="0" cy="-13" r="14" fill="#92400e" />
+                  <ellipse cx="0" cy="-9" rx="10" ry="6" fill="#fde68a" />
+                  <ellipse cx="0" cy="-12" rx="4" ry="2.5" fill="#f472b6" />
+                  <rect x="-12" y="-17" width="24" height="4" rx="2" fill="#1e293b" />
+                </g>
+
+                <!-- Interactive Directional Signposts (Click to toggle route!) -->
+                <g id="layer-signposts"></g>
+
+                <!-- Forest Border Trees Framing the Map -->
+                <g id="layer-border-trees"></g>
+              </g>
+
+              <!-- LAYER 5: FORK CHOICE ARROWS (Shown during Dice Roll at Junctions) -->
+              <g id="layer-fork-arrows"></g>
+
+              <!-- LAYER 6: MOVABLE PLAYER TOKENS -->
+              <g id="layer-players"></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: GAME / MINIGAME DISPLAY & UPCOMING FIELDS (4 Cols on XL) -->
+    <aside class="xl:col-span-4 flex flex-col gap-3">
+
+      <!-- MAIN CARD: "WELCHES FELD -> WELCHES SPIEL KOMMT" -->
+      <div id="game-display-card" class="glass-panel rounded-3xl p-4 sm:p-5 border-2 border-emerald-400/35 relative overflow-hidden">
+        <!-- Decorative Top Glow -->
+        <div id="card-accent-bar" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-sky-400 to-blue-600"></div>
+
+        <!-- Header: Field Number + Type Badge -->
+        <div class="flex items-start justify-between gap-3 mt-1">
+          <div class="flex items-center gap-3">
+            <div id="selected-field-icon"
+              class="w-14 h-14 rounded-2xl bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-2xl font-display font-bold text-white shrink-0">
+              ●
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="selected-field-number" class="px-2.5 py-0.5 rounded-full bg-white/15 text-amber-300 font-display text-xs font-bold">
+                  Feld #01
+                </span>
+                <span id="selected-field-type-name" class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Start-Feld
+                </span>
+              </div>
+              <h2 id="selected-game-title" class="text-xl sm:text-2xl font-bold text-white mt-0.5 leading-snug">
+                Start-Aufstellung & Würfel-Sprint
+              </h2>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category & Reward Pills -->
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <span id="selected-game-category"
+            class="px-3 py-1 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
+            🏁 Spielstart
+          </span>
+          <span id="selected-game-reward"
+            class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold">
+            🪙 +10 Startmünzen
+          </span>
+        </div>
+
+        <!-- Rule / Game Description Box -->
+        <div class="mt-3.5 bg-slate-950/65 rounded-2xl p-3.5 border border-white/10">
+          <div class="text-[11px] uppercase tracking-wider font-bold text-emerald-400 mb-1">
+            Anstehendes Spiel / Feld-Aktion
+          </div>
+          <p id="selected-game-desc" class="text-sm text-slate-100 leading-relaxed">
+            Alle Spieler starten hier ihr Abenteuer durch Woody Woods! Wer die höchste Zahl würfelt, beginnt die Runde.
+          </p>
+        </div>
+
+        <!-- Players currently standing on this field -->
+        <div id="players-on-field-box" class="mt-3 flex items-center justify-between bg-emerald-950/50 rounded-xl px-3 py-2 border border-emerald-500/20">
+          <span class="text-xs font-bold text-emerald-200">Figuren auf diesem Feld:</span>
+          <div id="players-on-field-list" class="flex items-center gap-1.5 text-xs font-bold text-white">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Action Buttons for Current Field -->
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <button onclick="rerollGameForSelectedNode()"
+            class="btn-party px-3 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs sm:text-sm border border-sky-300/40 flex items-center justify-center gap-1.5">
+            <span>🔀</span>
+            <span>Anderes Spiel losen</span>
+          </button>
+          <button onclick="openEditorModal(selectedNodeId)"
+            class="btn-party px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-xs sm:text-sm border border-amber-400/30 flex items-center justify-center gap-1.5">
+            <span>📝</span>
+            <span>Feld-Spiel ändern</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- UPCOMING FIELDS PREVIEW CARD -->
+      <div class="glass-panel rounded-3xl p-4 border border-emerald-500/25">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+            <span>🔭</span>
+            <span>Vorschau: Nächste Felder voraus</span>
+          </h3>
+          <span class="text-[11px] text-emerald-300/80 font-bold">Klickbar</span>
+        </div>
+        <div id="upcoming-fields-list" class="flex flex-col gap-2 max-h-[260px] overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- LEGEND OF ALL FIELD TYPES -->
+      <div class="glass-panel rounded-3xl p-4 border border-emerald-500/25">
+        <h3 class="font-display text-sm font-bold text-emerald-200 uppercase tracking-wider mb-2.5">
+          Feld-Legende (Woody Woods)
+        </h3>
+        <div id="legend-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-2 gap-2 text-xs">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- LANDING POP-UP BANNER MODAL (Optional Pop-up when a piece lands on a space) -->
+  <div id="landing-popup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 border-2 border-amber-400 shadow-2xl transform transition-all scale-100">
+      <div class="flex items-center justify-between">
+        <span id="popup-field-badge" class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 font-display text-xs font-bold border border-amber-400/40">
+          Feld #12 • Blaues Feld
+        </span>
+        <button onclick="closeLandingPopup()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="flex items-center gap-4 mt-4">
+        <div id="popup-icon" class="w-16 h-16 rounded-2xl bg-blue-600 border-2 border-white flex items-center justify-center text-3xl shadow-lg shrink-0">
+          🎮
+        </div>
+        <div>
+          <div id="popup-player-note" class="text-xs font-bold text-emerald-300">Yoshi ist gelandet auf:</div>
+          <h3 id="popup-title" class="font-display text-2xl font-bold text-white leading-tight">
+            Baumstamm-Balancieren
+          </h3>
+          <span id="popup-category" class="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-indigo-500/30 text-indigo-200 text-xs font-bold">
+            Alle gegen Alle
+          </span>
+        </div>
+      </div>
+
+      <p id="popup-desc" class="mt-4 text-sm text-slate-200 bg-slate-950/60 p-3.5 rounded-2xl border border-white/10 leading-relaxed">
+        Beschreibung des Spiels...
+      </p>
+
+      <div class="flex items-center justify-between gap-2 mt-5">
+        <button onclick="rerollGameForSelectedNode(); updateLandingPopupContent();"
+          class="btn-party flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs sm:text-sm border border-sky-400/30">
+          🔀 Neu auslosen
+        </button>
+        <button onclick="closeLandingPopup()"
+          class="btn-party flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display font-bold text-sm sm:text-base border border-emerald-200/40">
+          Los geht's!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMES & FIELD EDITOR MODAL -->
+  <div id="editor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel max-w-4xl w-full max-h-[90vh] rounded-3xl border-2 border-indigo-400/40 flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-900/90 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+            <span>✏️</span>
+            <span>Spiele & Felder anpassen</span>
+          </h2>
+          <p class="text-xs text-slate-300">
+            Lege eigene Minispiele für einzelne Felder oder ganze Feldtypen fest. Wird automatisch gespeichert & beim GitHub Pages Export eingebettet!
+          </p>
+        </div>
+        <button onclick="closeEditorModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 pt-3 bg-slate-950/50 border-b border-white/10 flex gap-2">
+        <button id="tab-single-field" onclick="switchEditorTab('single')"
+          class="px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-indigo-600 text-white">
+          Einzelnes Feld bearbeiten
+        </button>
+        <button id="tab-type-pools" onclick="switchEditorTab('pools')"
+          class="px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-slate-800/80 text-slate-300 hover:text-white">
+          Spiele-Pools je Feldtyp
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- TAB 1: Single Field Custom Game -->
+        <div id="editor-panel-single" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-emerald-300 mb-1">Feld auswählen</label>
+              <select id="editor-node-select" onchange="loadSingleFieldEditorForm()"
+                class="w-full rounded-xl bg-slate-900 border border-emerald-500/30 px-3 py-2.5 text-sm text-white font-bold">
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-300 mb-1">Feldtyp ändern</label>
+              <select id="editor-node-type"
+                class="w-full rounded-xl bg-slate-900 border border-emerald-500/30 px-3 py-2.5 text-sm text-white font-bold">
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/60 p-4 rounded-2xl border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Festes Spiel für dieses Feld</span>
+              <button onclick="clearCustomNodeGame()" class="text-xs text-rose-400 hover:underline font-bold">
+                Auf Zufallspool zurücksetzen
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Spiel-Titel</label>
+                <input id="editor-game-title" type="text" placeholder="z. B. Bowser-Bomben-Run"
+                  class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Kategorie</label>
+                <input id="editor-game-category" type="text" placeholder="z. B. Alle gegen Alle / 1 vs. 3 / Duell"
+                  class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Belohnung / Einsatz</label>
+              <input id="editor-game-reward" type="text" placeholder="z. B. +10 Münzen für Platz 1"
+                class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Spielregeln / Beschreibung</label>
+              <textarea id="editor-game-desc" rows="3" placeholder="Beschreibe kurz, was die Spieler auf diesem Feld tun müssen..."
+                class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Type Pools Editor -->
+        <div id="editor-panel-pools" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label class="block text-xs font-bold text-emerald-300 mb-1">Feldtyp wählen</label>
+              <select id="editor-pool-type-select" onchange="renderPoolEditorList()"
+                class="rounded-xl bg-slate-900 border border-emerald-500/30 px-3 py-2 text-sm text-white font-bold">
+              </select>
+            </div>
+            <button onclick="addNewPoolGame()"
+              class="btn-party px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold self-start sm:self-end">
+              + Neues Spiel zum Pool hinzufügen
+            </button>
+          </div>
+
+          <div id="pool-games-list" class="space-y-3">
+            <!-- Dynamic pool items -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 bg-slate-900/95 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="resetAllCustomData()"
+          class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-500/30">
+          Standard-Spiele wiederherstellen
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeEditorModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold">
+            Schließen
+          </button>
+          <button onclick="saveSingleFieldEditor()"
+            class="btn-party px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs sm:text-sm font-bold">
+            Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 bg-slate-950/95 border border-emerald-400 text-emerald-100 px-4 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">Gespeichert!</span>
+  </div>
+
+  <!-- EMBEDDED CONFIG & APPLICATION LOGIC -->
+  <script id="board-embedded-data" type="application/json">
+  {
+    "customNodeGames": {},
+    "customNodeTypes": {},
+    "typePools": null
+  }
+  </script>
+
+  <script>
+    /*************************************************************************
+     * 1. FIELD TYPES & MINIGAME DEFINITIONS (GERMAN)
+     *************************************************************************/
+    const FIELD_TYPES = {
+      start: {
+        id: 'start',
+        name: 'Start-Feld',
+        color: '#22c55e',
+        border: '#fef08a',
+        icon: '🏁',
+        badgeBg: 'bg-green-600',
+        gradient: 'from-green-400 to-emerald-600'
+      },
+      blue: {
+        id: 'blue',
+        name: 'Blaues Feld',
+        color: '#2563eb',
+        border: '#dbeafe',
+        icon: '●',
+        badgeBg: 'bg-blue-600',
+        gradient: 'from-sky-400 to-blue-600'
+      },
+      red: {
+        id: 'red',
+        name: 'Rotes Feld',
+        color: '#dc2626',
+        border: '#fee2e2',
+        icon: '−',
+        badgeBg: 'bg-red-600',
+        gradient: 'from-rose-500 to-red-700'
+      },
+      event: {
+        id: 'event',
+        name: 'Ereignisfeld (!)',
+        color: '#16a34a',
+        border: '#dcfce7',
+        icon: '!',
+        badgeBg: 'bg-emerald-600',
+        gradient: 'from-emerald-400 to-green-600'
+      },
+      lucky: {
+        id: 'lucky',
+        name: 'Glücksfeld',
+        color: '#0284c7',
+        border: '#e0f2fe',
+        icon: '🍀',
+        badgeBg: 'bg-sky-600',
+        gradient: 'from-cyan-400 to-sky-600'
+      },
+      item: {
+        id: 'item',
+        name: 'Item-Feld',
+        color: '#ef4444',
+        border: '#fef3c7',
+        icon: '🍄',
+        badgeBg: 'bg-rose-500',
+        gradient: 'from-amber-400 to-red-500'
+      },
+      vs: {
+        id: 'vs',
+        name: 'VS-Duellfeld',
+        color: '#4f46e5',
+        border: '#fde047',
+        icon: 'VS',
+        badgeBg: 'bg-indigo-600',
+        gradient: 'from-indigo-400 to-purple-600'
+      },
+      bowser: {
+        id: 'bowser',
+        name: 'Bowser-Feld',
+        color: '#18181b',
+        border: '#ef4444',
+        icon: '👹',
+        badgeBg: 'bg-zinc-900',
+        gradient: 'from-red-600 to-zinc-900'
+      },
+      bank: {
+        id: 'bank',
+        name: 'Koopa-Bank-Feld',
+        color: '#eab308',
+        border: '#fef9c3',
+        icon: '🪙',
+        badgeBg: 'bg-amber-500',
+        gradient: 'from-yellow-300 to-amber-600'
+      }
+    };
+
+    const DEFAULT_TYPE_POOLS = {
+      start: [
+        {
+          title: 'Start-Aufstellung & Würfel-Sprint',
+          category: '🏁 Spielstart',
+          reward: '🪙 +10 Startmünzen',
+          desc: 'Willkommen in Woody Woods! Alle Figuren starten hier. Würfle, um deinen Weg durch den verwunschenen Wald zu beginnen.'
+        }
+      ],
+      blue: [
+        {
+          title: 'Baumstamm-Balancieren',
+          category: '🎮 Alle gegen Alle (4 Spieler)',
+          reward: '🪙 +10 Münzen für Platz 1',
+          desc: 'Renne über rollende Baumstämme im Waldfluss, ohne ins Wasser zu fallen! Wer als Letztes oben bleibt, gewinnt.'
+        },
+        {
+          title: 'Pilz-Pflücker-Chaos',
+          category: '🎮 Alle gegen Alle (4 Spieler)',
+          reward: '🪙 +10 Münzen für Platz 1',
+          desc: 'Sammle auf der Waldlichtung in 30 Sekunden so viele goldene Pilze wie möglich – weiche den Giftpilzen aus!'
+        },
+        {
+          title: 'Gumba-Zähl-Alarm',
+          category: '🧠 Merk-Minispiel (Alle gegen Alle)',
+          reward: '🪙 +10 Münzen',
+          desc: 'Gumbas huschen durch das Unterholz. Zähle genau mit, wie viele am Ende im Gebüsch versteckt sind!'
+        },
+        {
+          title: 'Kletter-Wettlauf zum Wipfel',
+          category: '⚡ Reaktions-Minispiel',
+          reward: '🪙 +10 Münzen',
+          desc: 'Klettere so schnell wie möglich die Ranken am großen Waldbaum hoch und schlage oben die Glocke!'
+        }
+      ],
+      red: [
+        {
+          title: 'Stachel-Fallen-Sprint',
+          category: '⚠️ Straf-Minispiel (1 vs. 3)',
+          reward: '🪙 −5 Münzen bei Niederlage',
+          desc: 'Der Spieler auf dem roten Feld muss 20 Sekunden lang den herabfallenden Kastanien der anderen drei ausweichen!'
+        },
+        {
+          title: 'Treibsand-Flucht',
+          category: '⚠️ Risiko-Challenge',
+          reward: '🪙 −3 Münzen oder Entkommen',
+          desc: 'Schaffe eine schnelle Tastenkombination bzw. ein Mini-Quiz in 10 Sekunden, sonst verlierst du 3 Münzen im Waldmoor.'
+        },
+        {
+          title: 'Wiggler-Weckruf',
+          category: '⚠️ Gefahren-Spiel',
+          reward: '🪙 −5 Münzen an den Gewinner',
+          desc: 'Schleiche leise an Wiggler vorbei! Wer zu laut ist, wird erwischt und muss Münzen abgeben.'
+        }
+      ],
+      event: [
+        {
+          title: 'Wegweiser-Drehung im Wald!',
+          category: '❗ Brett-Ereignis (Woody Woods)',
+          reward: '🪧 Alle Weggabelungen wechseln!',
+          desc: 'Maulwürfe tauchen aus dem Boden auf und drehen alle Weggabelungs-Schilder im Wald in die entgegengesetzte Richtung!'
+        },
+        {
+          title: 'Frucht-Regen vom Riesenbaum',
+          category: '❗ Wald-Event',
+          reward: '🍎 +5 bis +15 Münzen',
+          desc: 'Der freundliche Waldbaum schüttelt seine Äste! Fange herabfallende Goldäpfel für Bonus-Münzen.'
+        },
+        {
+          title: 'Tornado-Wirbelsturm',
+          category: '❗ Positions-Tausch',
+          reward: '🌪️ Spieler tauschen Plätze',
+          desc: 'Ein magischer Waldwind wirbelt zwei zufällige Spielfiguren auf dem Brett durcheinander!'
+        }
+      ],
+      lucky: [
+        {
+          title: 'Vierblättriges Kleeblatt-Glück',
+          category: '🍀 Glücks-Bonus',
+          reward: '🪙 +15 Münzen geschenkt!',
+          desc: 'Du hast ein seltenes goldenes Kleeblatt gefunden! Du erhältst sofort +15 Münzen aus der Schatztruhe.'
+        },
+        {
+          title: 'Schatztruhen-Wahl',
+          category: '🍀 Bonus-Minispiel',
+          reward: '⭐ 1 Gratis-Item oder +20 Münzen',
+          desc: 'Wähle eine von drei mysteriösen Waldtruhen: Darin warten entweder 20 Münzen oder ein Turbo-Pilz!'
+        }
+      ],
+      item: [
+        {
+          title: 'Toads Item-Becher-Spiel',
+          category: '🍄 Item-Minispiel',
+          reward: '🎁 Zufälliges Power-Item',
+          desc: 'Toad mischt drei Holzbecher auf dem Baumstumpf. Finde den Goldenen Pilz oder den Doppel-Würfel!'
+        },
+        {
+          title: 'Zielscheiben-Schießen',
+          category: '🍄 Geschicklichkeits-Spiel',
+          reward: '🎁 Item nach Wahl',
+          desc: 'Triff mit der Eichel-Schleuder das bewegliche Ziel im Wald, um ein starkes Item für deinen nächsten Zug zu gewinnen.'
+        }
+      ],
+      vs: [
+        {
+          title: 'Waldlichtungs-Duell: Schnellziehen!',
+          category: '⚔️ VS-Duell (1 gegen 1)',
+          reward: '🪙 Gewinner erhält 10 Münzen vom Gegner',
+          desc: 'Wähle einen Mitspieler als Duell-Gegner! Sobald das Signal ertönt, zählt die schnellste Reaktion.'
+        },
+        {
+          title: 'Holzfäller-Wettkampf',
+          category: '⚔️ VS-Duell (1 gegen 1)',
+          reward: '🪙 Einsatz: 10 Münzen',
+          desc: 'Beide Duellanten sägen im Takt um die Wette einen großen Baumstamm durch. Wer zuerst fertig ist, räumt den Pott ab!'
+        }
+      ],
+      bowser: [
+        {
+          title: 'Bowsers Wald-Feuerwerk!',
+          category: '👹 Bowser-Chaos-Event',
+          reward: '🔥 Alle verlieren 10 Münzen!',
+          desc: 'Bowser stampft durch Woody Woods! Alle Spieler müssen an einem Überlebens-Minispiel teilnehmen oder 10 Münzen abgeben.'
+        },
+        {
+          title: 'Bowsers Münz-Roulette',
+          category: '👹 Bowser-Strafe',
+          reward: '💸 Halbe Münzen weg!',
+          desc: 'Bowser lacht hämisch und konfisziert die Hälfte deiner aktuellen Münzen für seine Festungskasse!'
+        }
+      ],
+      bank: [
+        {
+          title: 'Koopa-Bank-Auszahlung!',
+          category: '🪙 Koopa-Bank-Spiel',
+          reward: '💰 Gesamter Bank-Jackpot!',
+          desc: 'Jackpot! Du landest direkt auf dem Koopa-Bank-Feld und kassierst alle angesammelten Münzen der Bank-Statue!'
+        }
+      ]
+    };
+
+    /*************************************************************************
+     * 2. WOODY WOODS BOARD GRAPH (68 CONNECTED NODES MATCHING REFERENCE MAP)
+     *************************************************************************/
+    // Coordinates are mapped to SVG viewBox (0 0 1200 860)
+    const BOARD_NODES = [
+      // START & BOTTOM RIGHT ROUTE (Leftward along bottom)
+      { id: 1,  x: 1035, y: 785, type: 'start',  next: [2] },
+      { id: 2,  x: 985,  y: 745, type: 'item',   next: [3] },
+      { id: 3,  x: 932,  y: 753, type: 'blue',   next: [4] },
+      { id: 4,  x: 878,  y: 758, type: 'blue',   next: [5] },
+      { id: 5,  x: 822,  y: 762, type: 'lucky',  next: [6] }, // Toad booth nearby
+      { id: 6,  x: 765,  y: 764, type: 'blue',   next: [7] },
+      { id: 7,  x: 708,  y: 764, type: 'blue',   next: [8] },
+      { id: 8,  x: 652,  y: 762, type: 'blue',   next: [9] },
+      { id: 9,  x: 598,  y: 758, type: 'lucky',  next: [10] }, // Toad booth 1
+      { id: 10, x: 545,  y: 755, type: 'blue',   next: [11] },
+
+      // BOTTOM LEFT LOOP (Going left past Star Spot, then up)
+      { id: 11, x: 488,  y: 768, type: 'lucky',  next: [12] },
+      { id: 12, x: 425,  y: 774, type: 'blue',   next: [13] }, // Star Spot right above!
+      { id: 13, x: 362,  y: 774, type: 'blue',   next: [14] },
+      { id: 14, x: 300,  y: 768, type: 'blue',   next: [15] },
+      { id: 15, x: 242,  y: 748, type: 'lucky',  next: [16] },
+      { id: 16, x: 205,  y: 705, type: 'item',   next: [17] },
+      { id: 17, x: 192,  y: 652, type: 'blue',   next: [18, 25], forkId: 'fork_bottom_left' }, // FORK 1: Up outer vs Right under Happy Tree
+
+      // OUTER LEFT ROUTE (Going up toward Dark Woods)
+      { id: 18, x: 175,  y: 592, type: 'blue',   next: [19] },
+      { id: 19, x: 162,  y: 535, type: 'bowser', next: [20] },
+      { id: 20, x: 155,  y: 482, type: 'blue',   next: [21] },
+      { id: 21, x: 165,  y: 432, type: 'event',  next: [22, 35], forkId: 'fork_mid_left' }, // FORK 2: Up outer vs Right inner
+
+      // UPPER LEFT OUTER LOOP (Around Grumpy Purple Tree)
+      { id: 22, x: 145,  y: 382, type: 'lucky',  next: [23] },
+      { id: 23, x: 132,  y: 332, type: 'item',   next: [24] },
+      { id: 24, x: 135,  y: 280, type: 'item',   next: [29] },
+
+      // INNER LOWER LOOP (Under Happy Green Tree)
+      { id: 25, x: 252,  y: 658, type: 'event',  next: [26] },
+      { id: 26, x: 308,  y: 660, type: 'event',  next: [27] },
+      { id: 27, x: 364,  y: 656, type: 'event',  next: [28] },
+      { id: 28, x: 420,  y: 648, type: 'blue',   next: [48] },
+
+      // CONTINUING TOP OUTER ROUTE (Past Grumpy Tree & Top Koopa Bank)
+      { id: 29, x: 155,  y: 230, type: 'item',   next: [30] },
+      { id: 30, x: 195,  y: 188, type: 'blue',   next: [31] },
+      { id: 31, x: 248,  y: 168, type: 'event',  next: [32] },
+      { id: 32, x: 302,  y: 158, type: 'event',  next: [33] },
+      { id: 33, x: 355,  y: 152, type: 'event',  next: [34] },
+      { id: 34, x: 408,  y: 148, type: 'blue',   next: [40] }, // Junction top-left
+
+      // MIDDLE INNER CORRIDOR (From Fork 2 rightward)
+      { id: 35, x: 225,  y: 442, type: 'lucky',  next: [36] },
+      { id: 36, x: 282,  y: 446, type: 'blue',   next: [37] },
+      { id: 37, x: 338,  y: 446, type: 'blue',   next: [38] },
+      { id: 38, x: 395,  y: 442, type: 'blue',   next: [39, 43], forkId: 'fork_center_left' }, // FORK 3: Up gate vs Right center
+
+      // VERTICAL KEY GATE CONNECTOR (Upward to Top Loop)
+      { id: 39, x: 390,  y: 372, type: 'lucky',  next: [65] },
+      { id: 65, x: 386,  y: 262, type: 'item',   next: [66] },
+      { id: 66, x: 382,  y: 205, type: 'item',   next: [34] },
+
+      // TOP MAIN STRETCH (Past Top Koopa Bank & Boo)
+      { id: 40, x: 465,  y: 144, type: 'blue',   next: [41] },
+      { id: 41, x: 520,  y: 142, type: 'bank',   next: [42] }, // Top Koopa Bank!
+      { id: 42, x: 575,  y: 142, type: 'red',    next: [52] },
+
+      // CENTER INNER STRETCH (Below Center Koopa Bank & Monty Mole)
+      { id: 43, x: 452,  y: 436, type: 'blue',   next: [44] },
+      { id: 44, x: 508,  y: 428, type: 'bank',   next: [45] }, // Center Koopa Bank!
+      { id: 45, x: 562,  y: 418, type: 'lucky',  next: [46] },
+      { id: 46, x: 615,  y: 408, type: 'vs',     next: [47, 56], forkId: 'fork_center_mid' }, // FORK 4: Up-right vs Down-right bridge
+      { id: 47, x: 672,  y: 392, type: 'item',   next: [54] },
+
+      // LOWER-CENTER BRIDGE (Connecting Inner Lower Loop to Center & Bottom)
+      { id: 48, x: 476,  y: 635, type: 'blue',   next: [49] },
+      { id: 49, x: 532,  y: 618, type: 'red',    next: [50, 67], forkId: 'fork_lower_mid' }, // FORK 5: Down to bottom loop vs Up-right
+      { id: 67, x: 535,  y: 688, type: 'event',  next: [10] },
+      { id: 50, x: 582,  y: 585, type: 'blue',   next: [51] },
+      { id: 51, x: 632,  y: 558, type: 'red',    next: [60] },
+
+      // TOP RIGHT ROUTE (Past Boo toward Right Coast)
+      { id: 52, x: 630,  y: 144, type: 'vs',     next: [53] },
+      { id: 53, x: 685,  y: 148, type: 'blue',   next: [55] }, // Boo right above!
+      { id: 54, x: 735,  y: 365, type: 'blue',   next: [62] }, // Past Monty Mole
+      { id: 55, x: 745,  y: 158, type: 'bowser', next: [57] },
+
+      // CENTRAL BRIDGE TO RIGHT COAST
+      { id: 56, x: 672,  y: 458, type: 'item',   next: [63] },
+      { id: 57, x: 805,  y: 175, type: 'blue',   next: [58] },
+      { id: 58, x: 865,  y: 198, type: 'item',   next: [59] }, // Toad Shop 2 nearby!
+      { id: 59, x: 918,  y: 232, type: 'lucky',  next: [64] },
+
+      // LOWER RIGHT CONNECTOR & SHORTCUTS
+      { id: 60, x: 685,  y: 540, type: 'lucky',  next: [61, 68], forkId: 'fork_lower_right' }, // FORK 6
+      { id: 61, x: 742,  y: 512, type: 'blue',   next: [63] },
+      { id: 62, x: 785,  y: 315, type: 'red',    next: [69] },
+      { id: 69, x: 805,  y: 245, type: 'blue',   next: [57] },
+
+      // RIGHT COASTAL HIGHWAY (Down past Pond & 3rd Koopa Bank back to Start!)
+      { id: 63, x: 795,  y: 488, type: 'event',  next: [70] },
+      { id: 70, x: 865,  y: 486, type: 'blue',   next: [71] },
+      { id: 71, x: 928,  y: 485, type: 'red',    next: [72] },
+      { id: 72, x: 985,  y: 485, type: 'bank',   next: [73] }, // Right Koopa Bank!
+      { id: 64, x: 960,  y: 282, type: 'red',    next: [74] },
+      { id: 74, x: 985,  y: 345, type: 'blue',   next: [75] },
+      { id: 75, x: 985,  y: 415, type: 'vs',     next: [72] },
+
+      // FINAL STRETCH DOWN TO START
+      { id: 73, x: 985,  y: 548, type: 'blue',   next: [76] },
+      { id: 76, x: 985,  y: 612, type: 'lucky',  next: [77] },
+      { id: 77, x: 985,  y: 678, type: 'bowser', next: [2] },
+
+      // LOWER RIGHT GATE BRANCH
+      { id: 68, x: 755,  y: 595, type: 'item',   next: [78] },
+      { id: 78, x: 785,  y: 645, type: 'vs',     next: [79, 80], forkId: 'fork_gate_right' },
+      { id: 79, x: 808,  y: 705, type: 'item',   next: [5] },
+      { id: 80, x: 885,  y: 668, type: 'blue',   next: [77] }
+    ];
+
+    // Interactive Signpost Landmarks on the Board (Players can click them to flip active route!)
+    const SIGNPOSTS = [
+      { forkId: 'fork_bottom_left', x: 148, y: 635, label: 'Südwest-Weiche' },
+      { forkId: 'fork_mid_left',    x: 205, y: 382, label: 'Wald-Kreuzung' },
+      { forkId: 'fork_center_mid',  x: 745, y: 442, label: 'Brücken-Weiche' },
+      { forkId: 'fork_lower_mid',   x: 515, y: 558, label: 'Baum-Abzweig' }
+    ];
+
+    /*************************************************************************
+     * 3. APPLICATION STATE & 4 PLAYABLE CHARACTERS
+     *************************************************************************/
+    const PLAYERS = [
+      {
+        id: 'yoshi',
+        name: 'Yoshi',
+        color: '#22c55e',
+        accent: '#86efac',
+        nodeId: 1,
+        coins: 10,
+        stars: 0
+      },
+      {
+        id: 'rosalina',
+        name: 'Rosalina',
+        color: '#38bdf8',
+        accent: '#bae6fd',
+        nodeId: 5,
+        coins: 15,
+        stars: 0
+      },
+      {
+        id: 'dk',
+        name: 'Donkey Kong',
+        color: '#b45309',
+        accent: '#fcd34d',
+        nodeId: 10,
+        coins: 10,
+        stars: 0
+      },
+      {
+        id: 'wario',
+        name: 'Wario',
+        color: '#eab308',
+        accent: '#fef08a',
+        nodeId: 68,
+        coins: 20,
+        stars: 0
+      }
+    ];
+
+    let activePlayerId = 'yoshi';
+    let selectedNodeId = 1;
+    let assignedNodeGames = {}; // Cache rolled game per node so it stays consistent until rerolled
+    let customNodeGames = {};   // User-edited fixed games per nodeId
+    let customNodeTypes = {};   // User-edited field types per nodeId
+    let typePools = JSON.parse(JSON.stringify(DEFAULT_TYPE_POOLS));
+    let forkPreferences = {};   // Signpost toggle state per forkId (0 or 1)
+    let popupEnabled = true;
+    let isMoving = false;
+    let currentZoom = 1.0;
+
+    // Drag & Drop State
+    let draggingPlayerId = null;
+    let dragOffset = { x: 0, y: 0 };
+
+    /*************************************************************************
+     * 4. INITIALIZATION & STORAGE LOADING
+     *************************************************************************/
+    function loadSavedConfiguration() {
+      // 1. Check embedded JSON (used when exported for GitHub Pages!)
+      try {
+        const embeddedEl = document.getElementById('board-embedded-data');
+        if (embeddedEl && embeddedEl.textContent.trim()) {
+          const embedded = JSON.parse(embeddedEl.textContent);
+          if (embedded.customNodeGames) customNodeGames = embedded.customNodeGames;
+          if (embedded.customNodeTypes) customNodeTypes = embedded.customNodeTypes;
+          if (embedded.typePools) typePools = embedded.typePools;
+        }
+      } catch (e) {
+        console.warn('Hinweis beim Laden eingebetteter Daten:', e);
+      }
+
+      // 2. Check localStorage for live user edits
+      try {
+        const saved = localStorage.getItem('woody_woods_board_config_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.customNodeGames) customNodeGames = parsed.customNodeGames;
+          if (parsed.customNodeTypes) customNodeTypes = parsed.customNodeTypes;
+          if (parsed.typePools) typePools = parsed.typePools;
+        }
+      } catch (e) {
+        console.warn('localStorage nicht verfügbar:', e);
+      }
+    }
+
+    function persistConfiguration() {
+      try {
+        localStorage.setItem('woody_woods_board_config_v1', JSON.stringify({
+          customNodeGames,
+          customNodeTypes,
+          typePools
+        }));
+      } catch (e) {
+        console.warn('Konnte nicht im localStorage speichern:', e);
+      }
+    }
+
+    function getNodeById(id) {
+      return BOARD_NODES.find(n => n.id === id) || BOARD_NODES[0];
+    }
+
+    function getEffectiveNodeType(node) {
+      return customNodeTypes[node.id] || node.type;
+    }
+
+    function getGameForNode(nodeId, forceReroll = false) {
+      // 1. Check if user defined a fixed custom game for this exact node
+      if (customNodeGames[nodeId]) {
+        return customNodeGames[nodeId];
+      }
+
+      const node = getNodeById(nodeId);
+      const effectiveType = getEffectiveNodeType(node);
+      const pool = (typePools[effectiveType] && typePools[effectiveType].length > 0)
+        ? typePools[effectiveType]
+        : DEFAULT_TYPE_POOLS[effectiveType] || DEFAULT_TYPE_POOLS.blue;
+
+      if (!assignedNodeGames[nodeId] || forceReroll) {
+        // Pick a deterministic-looking or random game from pool (different from previous if possible)
+        let idx = Math.floor(Math.random() * pool.length);
+        if (forceReroll && pool.length > 1 && assignedNodeGames[nodeId]) {
+          const prevTitle = assignedNodeGames[nodeId].title;
+          if (pool[idx].title === prevTitle) {
+            idx = (idx + 1) % pool.length;
+          }
+        }
+        assignedNodeGames[nodeId] = pool[idx];
+      }
+
+      return assignedNodeGames[nodeId];
+    }
+
+    /*************************************************************************
+     * 5. SVG BOARD RENDERING (FOLIAGE, NODES, SIGNPOSTS, TOKENS)
+     *************************************************************************/
+    function renderDecorativeFoliage() {
+      const foliageGroup = document.getElementById('layer-foliage-details');
+      let html = '';
+
+      // Little yellow/white flowers & mushrooms scattered in meadow
+      const flowers = [
+        [270, 290], [295, 315], [320, 285], [580, 245], [610, 265],
+        [455, 535], [485, 555], [440, 575], [885, 385], [915, 410],
+        [275, 710], [345, 715], [665, 675], [875, 585]
+      ];
+      flowers.forEach(([x, y]) => {
+        html += `<circle cx="${x}" cy="${y}" r="3.5" fill="#fef08a" opacity="0.85" />`;
+        html += `<circle cx="${x+6}" cy="${y+4}" r="2.5" fill="#ffffff" opacity="0.75" />`;
+      });
+
+      // Red spotted decorative toadstools in the grass
+      const shrooms = [
+        [235, 315], [345, 295], [615, 215], [855, 315], [485, 515]
+      ];
+      shrooms.forEach(([x, y]) => {
+        html += `
+          <g transform="translate(${x}, ${y})">
+            <rect x="-3" y="0" width="6" height="7" rx="2" fill="#fef3c7" />
+            <path d="M -9,1 A 9,8 0 0,1 9,1 Z" fill="#ef4444" />
+            <circle cx="-3" cy="-3" r="1.8" fill="#ffffff" />
+            <circle cx="4" cy="-2" r="1.5" fill="#ffffff" />
+          </g>
+        `;
+      });
+
+      foliageGroup.innerHTML = html;
+
+      // Framing Forest Trees along outer edges (like Mario Party border)
+      const borderTreesGroup = document.getElementById('layer-border-trees');
+      const edgeTrees = [
+        [45, 55, 46], [115, 35, 42], [40, 145, 44], [35, 540, 48],
+        [42, 635, 52], [48, 735, 50], [115, 815, 52], [205, 835, 46],
+        [935, 35, 52], [1035, 45, 56], [1145, 65, 58], [1155, 165, 54],
+        [1165, 555, 52], [1150, 655, 56], [1145, 765, 54]
+      ];
+      let treeHtml = '';
+      edgeTrees.forEach(([x, y, r]) => {
+        treeHtml += `
+          <g transform="translate(${x}, ${y})">
+            <circle cx="0" cy="4" r="${r}" fill="#14532d" opacity="0.55" />
+            <circle cx="0" cy="0" r="${r * 0.92}" fill="#15803d" />
+            <circle cx="-${r * 0.25}" cy="-${r * 0.25}" r="${r * 0.62}" fill="#22c55e" />
+            <circle cx="${r * 0.2}" cy="-${r * 0.15}" r="${r * 0.45}" fill="#4ade80" opacity="0.65" />
+          </g>
+        `;
+      });
+      borderTreesGroup.innerHTML = treeHtml;
+    }
+
+    function renderBoardNodes() {
+      const nodesGroup = document.getElementById('layer-nodes');
+      let html = '';
+
+      BOARD_NODES.forEach(node => {
+        const effType = getEffectiveNodeType(node);
+        const typeMeta = FIELD_TYPES[effType] || FIELD_TYPES.blue;
+        const isSelected = node.id === selectedNodeId;
+        const isStart = effType === 'start';
+
+        html += `
+          <g class="board-node ${isSelected ? 'selected-node' : ''}"
+             data-node-id="${node.id}"
+             transform="translate(${node.x}, ${node.y})"
+             onclick="handleNodeClick(${node.id})">
+        `;
+
+        if (isStart) {
+          // Special Glowing Green Start Pad (Bottom Right)
+          html += `
+            <rect x="-26" y="-26" width="52" height="52" rx="12" fill="#16a34a" stroke="#fef08a" stroke-width="4" filter="url(#glowYellow)" />
+            <circle class="node-ring" cx="0" cy="0" r="19" fill="#4ade80" stroke="#ffffff" stroke-width="2.5" />
+            <text x="0" y="5" text-anchor="middle" font-family="Fredoka" font-size="11" font-weight="bold" fill="#052e16">START</text>
+          `;
+        } else {
+          // Standard Circular Mario Party Space
+          html += `
+            <circle cx="0" cy="2" r="20" fill="rgba(0,0,0,0.3)" />
+            <circle class="node-ring" cx="0" cy="0" r="19.5" fill="${typeMeta.color}" stroke="${typeMeta.border}" stroke-width="3.2" />
+          `;
+
+          // Inner Space Symbol
+          if (effType === 'blue') {
+            html += `<circle cx="0" cy="0" r="12" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" />`;
+          } else if (effType === 'red') {
+            html += `<circle cx="0" cy="0" r="12" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" />`;
+          } else if (effType === 'event') {
+            html += `<text x="0" y="7" text-anchor="middle" font-family="Fredoka" font-size="22" font-weight="bold" fill="#ffffff">!</text>`;
+          } else if (effType === 'vs') {
+            html += `<text x="0" y="6" text-anchor="middle" font-family="Fredoka" font-size="15" font-weight="bold" fill="#fde047">VS</text>`;
+          } else if (effType === 'lucky') {
+            html += `<circle cx="0" cy="0" r="13.5" fill="#ffffff" /><text x="0" y="6" text-anchor="middle" font-size="16">🍀</text>`;
+          } else if (effType === 'item') {
+            html += `<circle cx="0" cy="0" r="13.5" fill="#ffffff" /><text x="0" y="6" text-anchor="middle" font-size="16">🍄</text>`;
+          } else if (effType === 'bowser') {
+            html += `<text x="0" y="6" text-anchor="middle" font-size="17">👹</text>`;
+          } else if (effType === 'bank') {
+            html += `<circle cx="0" cy="0" r="12" fill="#fef08a" stroke="#ca8a04" stroke-width="2" />
+                     <text x="0" y="5" text-anchor="middle" font-family="Fredoka" font-size="14" font-weight="bold" fill="#854d0e">I</text>`;
+          }
+        }
+
+        // Small crisp Field Number pill at bottom-right of node
+        html += `
+          <g transform="translate(13, 14)">
+            <rect x="-9" y="-7" width="18" height="13" rx="6" fill="#0f172a" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+            <text x="0" y="2.5" text-anchor="middle" font-family="Nunito" font-size="8.5" font-weight="800" fill="#f8fafc">${node.id}</text>
+          </g>
+        </g>`;
+      });
+
+      nodesGroup.innerHTML = html;
+    }
+
+    function renderSignposts() {
+      const group = document.getElementById('layer-signposts');
+      let html = '';
+
+      SIGNPOSTS.forEach(sp => {
+        const pref = forkPreferences[sp.forkId] || 0;
+        const angle = pref === 0 ? -12 : 28;
+        html += `
+          <g transform="translate(${sp.x}, ${sp.y})" style="cursor:pointer" filter="url(#softShadow)"
+             onclick="toggleSignpost('${sp.forkId}')">
+            <title>Wegweiser umschalten (${sp.label})</title>
+            <path d="M -22,-14 A 22,22 0 1,1 22,-14 L 0,20 Z" fill="#0f172a" stroke="#facc15" stroke-width="2" />
+            <rect x="-2" y="-12" width="4" height="16" fill="#d97706" />
+            <g transform="translate(0, -14) rotate(${angle})">
+              <polygon points="-12,-5 5,-5 5,-9 14,0 5,9 5,5 -12,5" fill="#facc15" stroke="#713f12" stroke-width="1.5" />
+            </g>
+          </g>
+        `;
+      });
+
+      group.innerHTML = html;
+    }
+
+    function getCharacterSvgArt(playerId) {
+      // Distinct, cute SVG character portraits matching Yoshi, Rosalina, Donkey Kong, Wario
+      if (playerId === 'yoshi') {
+        return `
+          <circle cx="0" cy="-16" r="15" fill="#22c55e" stroke="#ffffff" stroke-width="2" />
+          <circle cx="7" cy="-14" r="9" fill="#4ade80" />
+          <circle cx="-3" cy="-21" r="4.5" fill="#ffffff" />
+          <circle cx="-2" cy="-21" r="2" fill="#0f172a" />
+          <path d="M -13,-22 L -17,-25 L -14,-17 Z" fill="#ef4444" />
+        `;
+      }
+      if (playerId === 'rosalina') {
+        return `
+          <circle cx="0" cy="-16" r="15" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
+          <circle cx="0" cy="-14" r="10" fill="#fed7aa" />
+          <path d="M -11,-17 Q 0,-29 12,-14 Q 4,-12 -4,-13 Z" fill="#fef08a" />
+          <polygon points="-4,-27 0,-33 4,-27" fill="#facc15" />
+          <circle cx="-3" cy="-13" r="1.6" fill="#0284c7" />
+        `;
+      }
+      if (playerId === 'dk') {
+        return `
+          <circle cx="0" cy="-16" r="15" fill="#78350f" stroke="#ffffff" stroke-width="2" />
+          <path d="M -5,-28 Q 0,-36 6,-27 Z" fill="#92400e" />
+          <ellipse cx="0" cy="-12" rx="10" ry="7" fill="#fed7aa" />
+          <rect x="-7" y="-19" width="14" height="4" rx="2" fill="#451a03" />
+          <circle cx="-3" cy="-16" r="1.6" fill="#ffffff" />
+          <circle cx="3" cy="-16" r="1.6" fill="#ffffff" />
+        `;
+      }
+      // Wario
+      return `
+        <circle cx="0" cy="-16" r="15" fill="#eab308" stroke="#ffffff" stroke-width="2" />
+        <path d="M -12,-19 Q 0,-29 12,-19 Z" fill="#facc15" />
+        <circle cx="0" cy="-13" r="10" fill="#fed7aa" />
+        <ellipse cx="0" cy="-13" rx="4.5" ry="3" fill="#f472b6" />
+        <path d="M -11,-9 L -4,-10 L 0,-8 L 4,-10 L 11,-9" fill="none" stroke="#1e1b18" stroke-width="2.2" />
+      `;
+    }
+
+    function renderPlayers() {
+      const playersGroup = document.getElementById('layer-players');
+      let html = '';
+
+      // Group players by nodeId so multiple players on the same field offset neatly
+      const nodeOccupancy = {};
+      PLAYERS.forEach(p => {
+        if (!nodeOccupancy[p.nodeId]) nodeOccupancy[p.nodeId] = [];
+        nodeOccupancy[p.nodeId].push(p.id);
+      });
+
+      PLAYERS.forEach(player => {
+        const node = getNodeById(player.nodeId);
+        const occupants = nodeOccupancy[player.nodeId];
+        const slotIdx = occupants.indexOf(player.id);
+        const offsetAngle = (slotIdx * (Math.PI / 2)) - Math.PI / 4;
+        const offsetRadius = occupants.length > 1 ? 13 : 0;
+
+        const px = node.x + Math.cos(offsetAngle) * offsetRadius;
+        const py = node.y + Math.sin(offsetAngle) * offsetRadius - 10;
+        const isActive = player.id === activePlayerId;
+
+        html += `
+          <g class="player-token"
+             id="token-${player.id}"
+             data-player-id="${player.id}"
+             transform="translate(${px}, ${py})"
+             onmousedown="startDragPlayer(event, '${player.id}')"
+             ontouchstart="startDragPlayer(event, '${player.id}')"
+             onclick="selectPlayer('${player.id}')">
+            ${isActive ? `<circle class="active-aura" cx="0" cy="8" r="24" fill="none" stroke="#fde047" stroke-width="3.5" />` : ''}
+            <ellipse cx="0" cy="10" rx="14" ry="6" fill="rgba(0,0,0,0.45)" />
+            <!-- Pin Bubble Body -->
+            <path d="M -18,-16 A 18,18 0 1,1 18,-16 L 0,10 Z" fill="#0f172a" stroke="${isActive ? '#fde047' : player.color}" stroke-width="3" />
+            ${getCharacterSvgArt(player.id)}
+          </g>
+        `;
+      });
+
+      playersGroup.innerHTML = html;
+    }
+
+    /*************************************************************************
+     * 6. UI SIDEBAR & GAME PREVIEW UPDATES
+     *************************************************************************/
+    function renderPlayerRoster() {
+      const container = document.getElementById('player-cards-container');
+      container.innerHTML = PLAYERS.map(p => {
+        const isActive = p.id === activePlayerId;
+        return `
+          <div onclick="selectPlayer('${p.id}')"
+            class="cursor-pointer rounded-xl p-2 border transition-all flex items-center justify-between gap-2
+            ${isActive
+              ? 'bg-emerald-900/80 border-amber-400 shadow-lg ring-1 ring-amber-300/60'
+              : 'bg-slate-900/65 border-white/10 hover:border-emerald-400/40'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white" style="background:${p.color}"></span>
+              <div class="truncate">
+                <div class="font-display text-xs sm:text-sm font-bold text-white truncate">${p.name}</div>
+                <div class="text-[11px] text-emerald-300 font-bold">Feld #${String(p.nodeId).padStart(2, '0')}</div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end text-[11px] font-bold shrink-0">
+              <span class="text-amber-300">⭐ ${p.stars}</span>
+              <span class="text-yellow-200">🪙 ${p.coins}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activePlayer = PLAYERS.find(p => p.id === activePlayerId);
+      if (activePlayer) {
+        document.getElementById('active-player-label').textContent = activePlayer.name;
+      }
+    }
+
+    function updateSelectedFieldUI(showPopup = false, arrivingPlayer = null) {
+      const node = getNodeById(selectedNodeId);
+      const effType = getEffectiveNodeType(node);
+      const typeMeta = FIELD_TYPES[effType] || FIELD_TYPES.blue;
+      const game = getGameForNode(selectedNodeId);
+
+      // Update Sidebar Card
+      document.getElementById('card-accent-bar').className =
+        `absolute top-0 left-0 right-0 h-2 bg-gradient-to-r ${typeMeta.gradient}`;
+
+      const iconBox = document.getElementById('selected-field-icon');
+      iconBox.style.backgroundColor = typeMeta.color;
+      iconBox.textContent = typeMeta.icon;
+
+      document.getElementById('selected-field-number').textContent =
+        `Feld #${String(node.id).padStart(2, '0')}`;
+      document.getElementById('selected-field-type-name').textContent = typeMeta.name;
+      document.getElementById('selected-game-title').textContent = game.title;
+      document.getElementById('selected-game-category').textContent = game.category;
+      document.getElementById('selected-game-reward').textContent = game.reward || '🪙 Bonus';
+      document.getElementById('selected-game-desc').textContent = game.desc;
+
+      // Players standing on this node
+      const standing = PLAYERS.filter(p => p.nodeId === node.id);
+      const listEl = document.getElementById('players-on-field-list');
+      if (standing.length === 0) {
+        listEl.innerHTML = `<span class="text-slate-400 italic">Keine Figur</span>`;
+      } else {
+        listEl.innerHTML = standing.map(p => `
+          <span class="px-2 py-0.5 rounded-full text-slate-950 font-bold text-[11px]" style="background:${p.accent}">
+            ${p.name}
+          </span>
+        `).join('');
+      }
+
+      // Upcoming fields preview (next 4 steps along path)
+      renderUpcomingFieldsPreview(node);
+
+      // Highlight selected node on SVG
+      document.querySelectorAll('.board-node').forEach(el => {
+        el.classList.toggle('selected-node', Number(el.dataset.nodeId) === selectedNodeId);
+      });
+
+      // Optional Landing Pop-up
+      if (showPopup && popupEnabled) {
+        updateLandingPopupContent(arrivingPlayer);
+        document.getElementById('landing-popup').classList.remove('hidden');
+      }
+    }
+
+    function renderUpcomingFieldsPreview(startNode) {
+      const container = document.getElementById('upcoming-fields-list');
+      const upcoming = [];
+      let curr = startNode;
+      const visited = new Set([curr.id]);
+
+      for (let i = 1; i <= 5; i++) {
+        if (!curr.next || curr.next.length === 0) break;
+        const prefIdx = curr.forkId ? (forkPreferences[curr.forkId] || 0) : 0;
+        const nextId = curr.next[prefIdx % curr.next.length];
+        if (visited.has(nextId)) break;
+        visited.add(nextId);
+        curr = getNodeById(nextId);
+        upcoming.push({ step: i, node: curr });
+      }
+
+      container.innerHTML = upcoming.map(item => {
+        const effType = getEffectiveNodeType(item.node);
+        const typeMeta = FIELD_TYPES[effType] || FIELD_TYPES.blue;
+        const game = getGameForNode(item.node.id);
+        return `
+          <div onclick="selectNode(${item.node.id})"
+            class="cursor-pointer rounded-2xl bg-slate-900/75 hover:bg-slate-800/90 border border-white/10 hover:border-emerald-400/40 p-2.5 flex items-center justify-between gap-2.5 transition-all">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold text-white shrink-0 border border-white/40"
+                   style="background:${typeMeta.color}">
+                ${typeMeta.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold text-emerald-300">
+                  +${item.step} Schritt${item.step > 1 ? 'e' : ''} • Feld #${String(item.node.id).padStart(2, '0')} (${typeMeta.name})
+                </div>
+                <div class="text-xs font-bold text-white truncate">${game.title}</div>
+              </div>
+            </div>
+            <span class="text-xs text-slate-400 shrink-0">→</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLegend() {
+      const grid = document.getElementById('legend-grid');
+      grid.innerHTML = Object.values(FIELD_TYPES).map(t => `
+        <div class="flex items-center gap-2 bg-slate-900/60 rounded-xl px-2.5 py-1.5 border border-white/5">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 border border-white/50"
+                style="background:${t.color}">
+            ${t.icon}
+          </span>
+          <span class="text-slate-200 font-semibold truncate">${t.name}</span>
+        </div>
+      `).join('');
+    }
+
+    function updateLandingPopupContent(arrivingPlayer = null) {
+      const node = getNodeById(selectedNodeId);
+      const effType = getEffectiveNodeType(node);
+      const typeMeta = FIELD_TYPES[effType] || FIELD_TYPES.blue;
+      const game = getGameForNode(selectedNodeId);
+      const player = arrivingPlayer || PLAYERS.find(p => p.id === activePlayerId);
+
+      document.getElementById('popup-field-badge').textContent =
+        `Feld #${String(node.id).padStart(2, '0')} • ${typeMeta.name}`;
+      const pIcon = document.getElementById('popup-icon');
+      pIcon.style.backgroundColor = typeMeta.color;
+      pIcon.textContent = typeMeta.icon;
+
+      document.getElementById('popup-player-note').textContent =
+        `${player ? player.name : 'Auswahl'} steht auf Feld #${node.id}:`;
+      document.getElementById('popup-title').textContent = game.title;
+      document.getElementById('popup-category').textContent = `${game.category} • ${game.reward || ''}`;
+      document.getElementById('popup-desc').textContent = game.desc;
+    }
+
+    function closeLandingPopup() {
+      document.getElementById('landing-popup').classList.add('hidden');
+    }
+
+    function togglePopupBannerSetting() {
+      popupEnabled = !popupEnabled;
+      document.getElementById('popup-status-label').textContent = popupEnabled ? 'AN' : 'AUS';
+      showToast(popupEnabled ? 'Pop-up bei Landung aktiviert' : 'Pop-up bei Landung deaktiviert');
+    }
+
+    /*************************************************************************
+     * 7. PLAYER INTERACTION: CLICK, DRAG & DROP, DICE ROLL & FORKS
+     *************************************************************************/
+    function selectPlayer(playerId) {
+      if (isMoving) return;
+      activePlayerId = playerId;
+      const player = PLAYERS.find(p => p.id === playerId);
+      if (player) {
+        selectedNodeId = player.nodeId;
+      }
+      renderPlayerRoster();
+      renderPlayers();
+      updateSelectedFieldUI(false);
+    }
+
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      updateSelectedFieldUI(false);
+    }
+
+    function handleNodeClick(nodeId) {
+      if (isMoving) return;
+      const activePlayer = PLAYERS.find(p => p.id === activePlayerId);
+      selectedNodeId = nodeId;
+
+      if (activePlayer && activePlayer.nodeId !== nodeId) {
+        // Move active player directly to clicked field!
+        activePlayer.nodeId = nodeId;
+        applyFieldCoinEffect(activePlayer, nodeId);
+        renderPlayerRoster();
+        renderPlayers();
+        updateSelectedFieldUI(true, activePlayer);
+      } else {
+        updateSelectedFieldUI(false);
+      }
+    }
+
+    function rerollGameForSelectedNode() {
+      // Remove custom fixed game temporarily if rerolling, or pick new from pool
+      if (customNodeGames[selectedNodeId]) {
+        delete customNodeGames[selectedNodeId];
+        persistConfiguration();
+      }
+      getGameForNode(selectedNodeId, true);
+      updateSelectedFieldUI(false);
+      showToast(`Neues Spiel für Feld #${selectedNodeId} ausgelost!`);
+    }
+
+    function toggleSignpost(forkId) {
+      forkPreferences[forkId] = (forkPreferences[forkId] || 0) === 0 ? 1 : 0;
+      renderSignposts();
+      updateSelectedFieldUI(false);
+      showToast('Wegweiser-Richtung umgeschaltet!');
+    }
+
+    function applyFieldCoinEffect(player, nodeId) {
+      const effType = getEffectiveNodeType(getNodeById(nodeId));
+      if (effType === 'blue') player.coins += 3;
+      if (effType === 'red') player.coins = Math.max(0, player.coins - 3);
+      if (effType === 'lucky') player.coins += 10;
+      if (effType === 'bank') player.coins += 15;
+    }
+
+    // Animated Dice Roll (1 to 10) with Interactive Fork Selection
+    async function rollDiceAndMove() {
+      if (isMoving) return;
+      isMoving = true;
+
+      const rollBtn = document.getElementById('btn-roll-dice');
+      const diceBox = document.getElementById('dice-box');
+      rollBtn.disabled = true;
+      diceBox.classList.add('dice-rolling');
+
+      // Spin dice numbers briefly
+      for (let i = 0; i < 8; i++) {
+        diceBox.textContent = Math.floor(Math.random() * 10) + 1;
+        await sleep(55);
+      }
+
+      const steps = Math.floor(Math.random() * 10) + 1;
+      diceBox.classList.remove('dice-rolling');
+      diceBox.textContent = steps;
+
+      const player = PLAYERS.find(p => p.id === activePlayerId);
+
+      for (let remaining = steps; remaining > 0; remaining--) {
+        diceBox.textContent = remaining;
+        const currNode = getNodeById(player.nodeId);
+
+        let nextNodeId;
+        if (currNode.next.length > 1) {
+          // Pause at junction and let user click one of the yellow directional arrows!
+          nextNodeId = await promptForkChoice(currNode);
+        } else {
+          nextNodeId = currNode.next[0];
+        }
+
+        player.nodeId = nextNodeId;
+        selectedNodeId = nextNodeId;
+        renderPlayers();
+        renderPlayerRoster();
+        updateSelectedFieldUI(false);
+        await sleep(260);
+      }
+
+      diceBox.textContent = '🎲';
+      applyFieldCoinEffect(player, player.nodeId);
+      renderPlayerRoster();
+      updateSelectedFieldUI(true, player);
+
+      isMoving = false;
+      rollBtn.disabled = false;
+    }
+
+    function promptForkChoice(node) {
+      return new Promise(resolve => {
+        const promptBox = document.getElementById('fork-prompt');
+        const arrowsLayer = document.getElementById('layer-fork-arrows');
+        promptBox.classList.remove('hidden');
+
+        let html = '';
+        node.next.forEach(targetId => {
+          const target = getNodeById(targetId);
+          const dx = target.x - node.x;
+          const dy = target.y - node.y;
+          const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+          const midX = node.x + dx * 0.55;
+          const midY = node.y + dy * 0.55;
+
+          html += `
+            <g transform="translate(${midX}, ${midY}) rotate(${angle})"
+               style="cursor:pointer"
+               onclick="window.__resolveForkChoice(${targetId})">
+              <circle cx="0" cy="0" r="22" fill="#facc15" stroke="#0f172a" stroke-width="3" filter="url(#glowYellow)" />
+              <polygon points="-8,-7 9,0 -8,7 -4,0" fill="#0f172a" />
+            </g>
+          `;
+        });
+        arrowsLayer.innerHTML = html;
+
+        window.__resolveForkChoice = (chosenId) => {
+          arrowsLayer.innerHTML = '';
+          promptBox.classList.add('hidden');
+          delete window.__resolveForkChoice;
+          resolve(chosenId);
+        };
+      });
+    }
+
+    function resetAllPlayers() {
+      if (isMoving) return;
+      PLAYERS.forEach(p => { p.nodeId = 1; });
+      selectedNodeId = 1;
+      renderPlayers();
+      renderPlayerRoster();
+      updateSelectedFieldUI(false);
+      showToast('Alle Figuren stehen wieder auf Feld #01 (Start)!');
+    }
+
+    // Drag & Drop Player Tokens directly onto any board space
+    function getSvgPoint(clientX, clientY) {
+      const svg = document.getElementById('board-svg');
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function startDragPlayer(evt, playerId) {
+      if (isMoving) return;
+      evt.stopPropagation();
+      draggingPlayerId = playerId;
+      activePlayerId = playerId;
+      renderPlayerRoster();
+
+      const token = document.getElementById(`token-${playerId}`);
+      if (token) token.classList.add('dragging');
+    }
+
+    window.addEventListener('mousemove', (evt) => {
+      if (!draggingPlayerId) return;
+      const pt = getSvgPoint(evt.clientX, evt.clientY);
+      const token = document.getElementById(`token-${draggingPlayerId}`);
+      if (token) {
+        token.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+      }
+    });
+
+    window.addEventListener('touchmove', (evt) => {
+      if (!draggingPlayerId || !evt.touches[0]) return;
+      const pt = getSvgPoint(evt.touches[0].clientX, evt.touches[0].clientY);
+      const token = document.getElementById(`token-${draggingPlayerId}`);
+      if (token) {
+        token.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+      }
+    }, { passive: true });
+
+    function endDragPlayer(clientX, clientY) {
+      if (!draggingPlayerId) return;
+      const pt = getSvgPoint(clientX, clientY);
+
+      // Find nearest board node within 55 SVG units
+      let nearest = null;
+      let minDist = 60;
+      BOARD_NODES.forEach(n => {
+        const d = Math.hypot(n.x - pt.x, n.y - pt.y);
+        if (d < minDist) {
+          minDist = d;
+          nearest = n;
+        }
+      });
+
+      const player = PLAYERS.find(p => p.id === draggingPlayerId);
+      draggingPlayerId = null;
+
+      if (nearest && player) {
+        player.nodeId = nearest.id;
+        selectedNodeId = nearest.id;
+        applyFieldCoinEffect(player, nearest.id);
+        renderPlayers();
+        renderPlayerRoster();
+        updateSelectedFieldUI(true, player);
+      } else {
+        renderPlayers();
+      }
+    }
+
+    window.addEventListener('mouseup', (evt) => {
+      if (draggingPlayerId) endDragPlayer(evt.clientX, evt.clientY);
+    });
+
+    window.addEventListener('touchend', (evt) => {
+      if (draggingPlayerId && evt.changedTouches[0]) {
+        endDragPlayer(evt.changedTouches[0].clientX, evt.changedTouches[0].clientY);
+      }
+    });
+
+    /*************************************************************************
+     * 8. ZOOM & FULLSCREEN CONTROLS
+     *************************************************************************/
+    function changeZoom(delta) {
+      currentZoom = Math.min(2.0, Math.max(0.75, +(currentZoom + delta).toFixed(2)));
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const target = document.getElementById('svg-zoom-target');
+      target.style.width = `${currentZoom * 100}%`;
+      document.getElementById('zoom-label').textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function toggleFullscreenBoard() {
+      const wrapper = document.getElementById('board-wrapper');
+      if (!document.fullscreenElement) {
+        wrapper.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /*************************************************************************
+     * 9. GAMES & FIELDS EDITOR MODAL + GITHUB PAGES 1-CLICK EXPORT
+     *************************************************************************/
+    function openEditorModal(preselectNodeId = null) {
+      if (preselectNodeId) selectedNodeId = preselectNodeId;
+
+      // Populate node dropdown
+      const nodeSelect = document.getElementById('editor-node-select');
+      nodeSelect.innerHTML = BOARD_NODES.map(n => {
+        const effType = getEffectiveNodeType(n);
+        const typeMeta = FIELD_TYPES[effType];
+        const hasCustom = customNodeGames[n.id] ? ' ★ (Eigenes Spiel)' : '';
+        return `<option value="${n.id}" ${n.id === selectedNodeId ? 'selected' : ''}>
+          Feld #${String(n.id).padStart(2, '0')} – ${typeMeta.name}${hasCustom}
+        </option>`;
+      }).join('');
+
+      // Populate type dropdowns
+      const typeOptions = Object.values(FIELD_TYPES).map(t =>
+        `<option value="${t.id}">${t.icon} ${t.name}</option>`
+      ).join('');
+      document.getElementById('editor-node-type').innerHTML = typeOptions;
+      document.getElementById('editor-pool-type-select').innerHTML = typeOptions;
+
+      loadSingleFieldEditorForm();
+      renderPoolEditorList();
+      document.getElementById('editor-modal').classList.remove('hidden');
+    }
+
+    function closeEditorModal() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    function switchEditorTab(tab) {
+      const singlePanel = document.getElementById('editor-panel-single');
+      const poolsPanel = document.getElementById('editor-panel-pools');
+      const tabSingle = document.getElementById('tab-single-field');
+      const tabPools = document.getElementById('tab-type-pools');
+
+      if (tab === 'single') {
+        singlePanel.classList.remove('hidden');
+        poolsPanel.classList.add('hidden');
+        tabSingle.className = 'px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-indigo-600 text-white';
+        tabPools.className = 'px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-slate-800/80 text-slate-300';
+      } else {
+        singlePanel.classList.add('hidden');
+        poolsPanel.classList.remove('hidden');
+        tabPools.className = 'px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-indigo-600 text-white';
+        tabSingle.className = 'px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-slate-800/80 text-slate-300';
+      }
+    }
+
+    function loadSingleFieldEditorForm() {
+      const nodeId = Number(document.getElementById('editor-node-select').value);
+      const node = getNodeById(nodeId);
+      document.getElementById('editor-node-type').value = getEffectiveNodeType(node);
+
+      const game = customNodeGames[nodeId] || getGameForNode(nodeId);
+      document.getElementById('editor-game-title').value = game.title || '';
+      document.getElementById('editor-game-category').value = game.category || '';
+      document.getElementById('editor-game-reward').value = game.reward || '';
+      document.getElementById('editor-game-desc').value = game.desc || '';
+    }
+
+    function saveSingleFieldEditor() {
+      const nodeId = Number(document.getElementById('editor-node-select').value);
+      const newType = document.getElementById('editor-node-type').value;
+      const title = document.getElementById('editor-game-title').value.trim();
+      const category = document.getElementById('editor-game-category').value.trim();
+      const reward = document.getElementById('editor-game-reward').value.trim();
+      const desc = document.getElementById('editor-game-desc').value.trim();
+
+      customNodeTypes[nodeId] = newType;
+      if (title) {
+        customNodeGames[nodeId] = {
+          title,
+          category: category || '🎮 Spezial-Minispiel',
+          reward: reward || '🪙 +10 Münzen',
+          desc: desc || 'Spiele dieses individuelle Feld-Minispiel!'
+        };
+      }
+
+      persistConfiguration();
+      renderBoardNodes();
+      selectedNodeId = nodeId;
+      updateSelectedFieldUI(false);
+      closeEditorModal();
+      showToast(`Feld #${nodeId} gespeichert!`);
+    }
+
+    function clearCustomNodeGame() {
+      const nodeId = Number(document.getElementById('editor-node-select').value);
+      delete customNodeGames[nodeId];
+      delete assignedNodeGames[nodeId];
+      persistConfiguration();
+      loadSingleFieldEditorForm();
+      updateSelectedFieldUI(false);
+      showToast(`Feld #${nodeId} nutzt wieder den Zufallspool.`);
+    }
+
+    function renderPoolEditorList() {
+      const typeId = document.getElementById('editor-pool-type-select').value || 'blue';
+      const list = typePools[typeId] || [];
+      const container = document.getElementById('pool-games-list');
+
+      container.innerHTML = list.map((g, idx) => `
+        <div class="bg-slate-950/70 p-3.5 rounded-2xl border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-300">Spiel #${idx + 1}</span>
+            ${list.length > 1 ? `
+              <button onclick="removePoolGame('${typeId}', ${idx})" class="text-xs text-rose-400 hover:underline font-bold">
+                Entfernen
+              </button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" value="${escapeHtml(g.title)}"
+              onchange="updatePoolGameField('${typeId}', ${idx}, 'title', this.value)"
+              class="rounded-xl bg-slate-900 border border-white/15 px-3 py-1.5 text-xs sm:text-sm text-white font-bold" />
+            <input type="text" value="${escapeHtml(g.category)}"
+              onchange="updatePoolGameField('${typeId}', ${idx}, 'category', this.value)"
+              class="rounded-xl bg-slate-900 border border-white/15 px-3 py-1.5 text-xs sm:text-sm text-slate-200" />
+          </div>
+          <textarea rows="2"
+            onchange="updatePoolGameField('${typeId}', ${idx}, 'desc', this.value)"
+            class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-1.5 text-xs text-slate-200">${escapeHtml(g.desc)}</textarea>
+        </div>
+      `).join('');
+    }
+
+    function updatePoolGameField(typeId, idx, field, value) {
+      if (!typePools[typeId] || !typePools[typeId][idx]) return;
+      typePools[typeId][idx][field] = value;
+      assignedNodeGames = {};
+      persistConfiguration();
+      updateSelectedFieldUI(false);
+    }
+
+    function addNewPoolGame() {
+      const typeId = document.getElementById('editor-pool-type-select').value || 'blue';
+      if (!typePools[typeId]) typePools[typeId] = [];
+      typePools[typeId].push({
+        title: 'Neues eigenes Minispiel',
+        category: '🎮 Alle gegen Alle',
+        reward: '🪙 +10 Münzen',
+        desc: 'Trage hier deine eigenen Spielregeln ein!'
+      });
+      persistConfiguration();
+      renderPoolEditorList();
+      showToast('Neues Spiel hinzugefügt!');
+    }
+
+    function removePoolGame(typeId, idx) {
+      if (!typePools[typeId] || typePools[typeId].length <= 1) return;
+      typePools[typeId].splice(idx, 1);
+      assignedNodeGames = {};
+      persistConfiguration();
+      renderPoolEditorList();
+      updateSelectedFieldUI(false);
+    }
+
+    function resetAllCustomData() {
+      customNodeGames = {};
+      customNodeTypes = {};
+      typePools = JSON.parse(JSON.stringify(DEFAULT_TYPE_POOLS));
+      assignedNodeGames = {};
+      localStorage.removeItem('woody_woods_board_config_v1');
+      renderBoardNodes();
+      updateSelectedFieldUI(false);
+      closeEditorModal();
+      showToast('Alle Spiele & Felder wurden auf Standard zurückgesetzt.');
+    }
+
+    // 1-Click Standalone index.html Export for GitHub Pages
+    function exportForGitHubPages() {
+      // Clone current document and embed user's custom configuration directly into #board-embedded-data
+      const docClone = document.documentElement.cloneNode(true);
+      const embeddedScript = docClone.querySelector('#board-embedded-data');
+      if (embeddedScript) {
+        embeddedScript.textContent = JSON.stringify({
+          customNodeGames,
+          customNodeTypes,
+          typePools
+        }, null, 2);
+      }
+
+      // Clean transient modals/toasts in exported HTML
+      const popup = docClone.querySelector('#landing-popup');
+      if (popup) popup.classList.add('hidden');
+      const editor = docClone.querySelector('#editor-modal');
+      if (editor) editor.classList.add('hidden');
+      const toast = docClone.querySelector('#toast-banner');
+      if (toast) toast.classList.add('hidden');
+
+      const finalHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'index.html';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Fertige index.html für GitHub Pages heruntergeladen!');
+    }
+
+    /*************************************************************************
+     * 10. HELPERS & BOOTSTRAP
+     *************************************************************************/
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedConfiguration();
+      renderDecorativeFoliage();
+      renderBoardNodes();
+      renderSignposts();
+      renderPlayers();
+      renderPlayerRoster();
+      renderLegend();
+      updateSelectedFieldUI(false);
+    });
+  </script>
+</body>
+</html>
