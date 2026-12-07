@@ -556,6 +556,28 @@
           </button>
         </div>
 
+        <!-- DEUTLICHES MODUS-BANNER: EINZELSPIEL VS. GEMEINSCHAFTSSPIEL -->
+        <div id="field-mode-banner" class="hidden mt-3 rounded-2xl px-3.5 py-2.5 border-2 flex items-center justify-between gap-2.5 transition-all">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="field-mode-icon" class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 bg-black/25 border border-white/25">
+              👤
+            </div>
+            <div class="min-w-0">
+              <div id="field-mode-title" class="font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight">
+                EINZELSPIEL
+              </div>
+              <div id="field-mode-subtitle" class="text-[11px] sm:text-xs font-bold opacity-95 truncate">
+                Nur die Gruppe am Zug spielt diese Runde!
+              </div>
+            </div>
+          </div>
+          <button onclick="toggleCurrentFieldMode()"
+            class="shrink-0 px-2.5 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-white text-[11px] font-extrabold border border-white/25"
+            title="Spielmodus für dieses Feld zwischen Einzelspiel und Gemeinschaftsspiel wechseln">
+            ⇄ Wechseln
+          </button>
+        </div>
+
         <!-- Warnbanner falls dies die LETZTE Frage der 3. Kategorie ist (Finale!) -->
         <div id="last-question-warning" class="hidden mt-3 rounded-2xl bg-gradient-to-r from-rose-950/95 to-amber-950/90 border border-amber-400/70 px-3.5 py-2.5 text-xs font-bold text-amber-200 flex items-center gap-2">
           <span class="text-lg">🏆</span>
@@ -758,17 +780,17 @@
     </div>
   </div>
 
-  <!-- MODAL 2: FELD-KATEGORIEN AUF DEM BRETT ANPASSEN -->
+  <!-- MODAL 2: FELD-KATEGORIEN & SPIELMODUS AUF DEM BRETT ANPASSEN -->
   <div id="field-types-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
-    <div class="glass-panel max-w-4xl w-full max-h-[90vh] rounded-3xl border-2 border-amber-400/45 flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-4 bg-slate-950/95 border-b border-amber-400/25 flex items-center justify-between gap-3">
+    <div class="glass-panel max-w-5xl w-full max-h-[90vh] rounded-3xl border-2 border-amber-400/45 flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 bg-slate-950/95 border-b border-amber-400/25 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-display text-xl font-bold text-white">🗺️ Kategorien der Spielfelder anpassen</h2>
-          <p class="text-xs text-sky-200/80">Lege fest, welches Feld auf dem Spielbrett zu welcher Fragen-Kategorie gehört.</p>
+          <h2 class="font-display text-xl font-bold text-white">🗺️ Spielfelder anpassen (Kategorie & Spielmodus)</h2>
+          <p class="text-xs text-sky-200/80">Lege für jedes Feld fest, welche Kategorie kommt und ob es ein <strong>👤 Einzelspiel</strong> oder <strong>👥 Gemeinschaftsspiel</strong> ist.</p>
         </div>
         <button onclick="closeFieldTypesModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
       </div>
-      <div id="field-types-grid" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      <div id="field-types-grid" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <!-- Dynamisch per JS -->
       </div>
       <div class="px-5 py-3 bg-slate-950/95 border-t border-amber-400/25 flex justify-end">
@@ -863,6 +885,7 @@
   {
     "groups": null,
     "fieldCategories": {},
+    "fieldModes": {},
     "questionPool": null
   }
   </script>
@@ -1133,6 +1156,7 @@
 
     let groups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
     let fieldCategories = {}; // { [nodeId]: 'quiz' | 'musik' | ... }
+    let fieldModes = {};      // { [nodeId]: 'einzel' | 'gemeinschaft' }
     let questionPool = JSON.parse(JSON.stringify(DEFAULT_QUESTION_POOL));
     let signpostStates = { sign1: 0, sign2: 0, sign3: 0 };
 
@@ -1172,6 +1196,9 @@
           if (parsed.fieldCategories && typeof parsed.fieldCategories === 'object') {
             fieldCategories = sanitizeFieldCategories(parsed.fieldCategories);
           }
+          if (parsed.fieldModes && typeof parsed.fieldModes === 'object') {
+            fieldModes = sanitizeFieldModes(parsed.fieldModes);
+          }
           if (parsed.questionPool && typeof parsed.questionPool === 'object') {
             questionPool = normalizePoolStructure(parsed.questionPool);
           }
@@ -1190,6 +1217,9 @@
           }
           if (parsed.fieldCategories && typeof parsed.fieldCategories === 'object') {
             fieldCategories = sanitizeFieldCategories(parsed.fieldCategories);
+          }
+          if (parsed.fieldModes && typeof parsed.fieldModes === 'object') {
+            fieldModes = sanitizeFieldModes(parsed.fieldModes);
           }
           if (parsed.questionPool && typeof parsed.questionPool === 'object') {
             questionPool = normalizePoolStructure(parsed.questionPool);
@@ -1220,6 +1250,21 @@
       return cleaned;
     }
 
+    // Stellt sicher, dass nur gültige Spielmodi ('einzel' oder 'gemeinschaft') verwendet werden
+    function sanitizeFieldModes(rawMap) {
+      const cleaned = {};
+      Object.entries(rawMap || {}).forEach(([k, v]) => {
+        if (v === 'einzel' || v === 'gemeinschaft') {
+          cleaned[k] = v;
+        }
+      });
+      return cleaned;
+    }
+
+    function getFieldMode(nodeId) {
+      return fieldModes[nodeId] === 'gemeinschaft' ? 'gemeinschaft' : 'einzel';
+    }
+
     function normalizePoolStructure(poolObj) {
       const normalized = {};
       PLAYABLE_CATEGORY_IDS.forEach(catId => {
@@ -1240,6 +1285,7 @@
         localStorage.setItem('weihnachts_wunderland_musik_v3', JSON.stringify({
           groups,
           fieldCategories,
+          fieldModes,
           questionPool,
           signpostStates,
           activeGroupId,
@@ -1258,6 +1304,7 @@
         exportedAt: new Date().toISOString(),
         groups,
         fieldCategories,
+        fieldModes,
         questionPool,
         signpostStates,
         activeGroupId,
@@ -1306,6 +1353,7 @@
             nodeId: Number(g.nodeId) || 1
           }));
           fieldCategories = sanitizeFieldCategories(parsed.fieldCategories || {});
+          fieldModes = sanitizeFieldModes(parsed.fieldModes || {});
           questionPool = normalizePoolStructure(parsed.questionPool);
           if (parsed.signpostStates) signpostStates = { ...signpostStates, ...parsed.signpostStates };
           if (parsed.activeGroupId) activeGroupId = parsed.activeGroupId;
@@ -1558,13 +1606,15 @@
         const catMeta = CATEGORIES[catId] || CATEGORIES.quiz;
         const isSelected = baseNode.id === selectedNodeId;
         const isStart = catId === 'start';
+        const mode = getFieldMode(baseNode.id);
+        const isCoop = mode === 'gemeinschaft';
 
         html += `
           <g class="board-node ${isSelected ? 'selected-node' : ''}"
              data-node-id="${baseNode.id}"
              transform="translate(${baseNode.x}, ${baseNode.y})"
              onclick="handleNodeClick(${baseNode.id})">
-            <title>Feld #${baseNode.id} – ${catMeta.name}</title>
+            <title>Feld #${baseNode.id} – ${catMeta.name}${isStart ? '' : (isCoop ? ' (Gemeinschaftsspiel)' : ' (Einzelspiel)')}</title>
         `;
 
         if (isStart) {
@@ -1576,8 +1626,13 @@
         } else {
           html += `
             <circle cx="0" cy="2.5" r="20" fill="rgba(0,0,0,0.38)" />
-            <circle class="node-ring" cx="0" cy="0" r="19.5" fill="${catMeta.color}" stroke="${catMeta.border}" stroke-width="3.2" />
+            ${isCoop ? `<circle cx="0" cy="0" r="23.5" fill="none" stroke="#fde047" stroke-width="2.2" stroke-dasharray="4 2.5" opacity="0.95" />` : ''}
+            <circle class="node-ring" cx="0" cy="0" r="19.5" fill="${catMeta.color}" stroke="${isCoop ? '#fde047' : catMeta.border}" stroke-width="${isCoop ? '3.8' : '3.2'}" />
             <text x="0" y="5.8" text-anchor="middle" font-family="Fredoka" font-size="16" font-weight="bold" fill="#ffffff">${catMeta.icon}</text>
+            <g transform="translate(-14, -14)">
+              <rect x="-8" y="-7" width="16" height="13" rx="6" fill="${isCoop ? '#f59e0b' : '#0f172a'}" stroke="${isCoop ? '#fef08a' : '#7dd3fc'}" stroke-width="1.2" />
+              <text x="0" y="2.8" text-anchor="middle" font-size="8.5">${isCoop ? '👥' : '👤'}</text>
+            </g>
           `;
         }
 
@@ -1950,6 +2005,11 @@
         `Feld #${String(selectedNodeId).padStart(2, '0')}`;
       document.getElementById('selected-field-category-badge').textContent = catMeta.name;
 
+      const modeBanner = document.getElementById('field-mode-banner');
+      const modeIcon = document.getElementById('field-mode-icon');
+      const modeTitle = document.getElementById('field-mode-title');
+      const modeSubtitle = document.getElementById('field-mode-subtitle');
+
       const returnBtn = document.getElementById('btn-return-question');
       const warnBanner = document.getElementById('last-question-warning');
       const milestoneBanner = document.getElementById('category-milestone-banner');
@@ -1975,6 +2035,7 @@
       }
 
       if (catId === 'start') {
+        modeBanner.classList.add('hidden');
         poolCounterEl.textContent = 'Weihnachts-Startpunkt';
         titleEl.textContent = 'Startfeld: Wählt eine Gruppe aus und zieht ihre Figur auf ein Spielfeld!';
         returnBtn.classList.add('hidden');
@@ -1983,6 +2044,26 @@
         coinsBadge.classList.add('hidden');
         answerWrapper.classList.add('hidden');
       } else {
+        const mode = getFieldMode(selectedNodeId);
+        const isCoop = mode === 'gemeinschaft';
+        const activeGrp = groups.find(g => g.id === activeGroupId);
+        const activeGrpName = activeGrp ? activeGrp.name : 'Gruppe am Zug';
+
+        modeBanner.classList.remove('hidden');
+        if (isCoop) {
+          modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-amber-300 bg-gradient-to-r from-emerald-900/95 via-teal-900/95 to-amber-900/90 text-white shadow-lg flex items-center justify-between gap-2.5 transition-all';
+          modeIcon.textContent = '👥';
+          modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-amber-300';
+          modeTitle.textContent = 'GEMEINSCHAFTSSPIEL';
+          modeSubtitle.textContent = 'Alle 4 Gruppen spielen diese Runde gemeinsam / gleichzeitig!';
+        } else {
+          modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-sky-400/75 bg-gradient-to-r from-sky-950/95 to-indigo-950/95 text-white shadow-md flex items-center justify-between gap-2.5 transition-all';
+          modeIcon.textContent = '👤';
+          modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-sky-300';
+          modeTitle.textContent = 'EINZELSPIEL';
+          modeSubtitle.textContent = `Nur „${activeGrpName}“ spielt diese Runde!`;
+        }
+
         const activeCatId = currentDrawnQuestion ? currentDrawnQuestion.categoryId : catId;
         const activeCatMeta = CATEGORIES[activeCatId] || catMeta;
         const total = (questionPool[activeCatId] || []).length;
@@ -2062,6 +2143,17 @@
       document.querySelectorAll('.board-node').forEach(el => {
         el.classList.toggle('selected-node', Number(el.dataset.nodeId) === selectedNodeId);
       });
+    }
+
+    function toggleCurrentFieldMode() {
+      const catId = getFieldCategoryId(selectedNodeId);
+      if (catId === 'start') return;
+      const nextMode = getFieldMode(selectedNodeId) === 'gemeinschaft' ? 'einzel' : 'gemeinschaft';
+      fieldModes[selectedNodeId] = nextMode;
+      saveStateToStorage();
+      renderBoardNodes();
+      updateSelectedFieldCard();
+      showToast(`Feld #${String(selectedNodeId).padStart(2, '0')} auf ${nextMode === 'gemeinschaft' ? 'Gemeinschaftsspiel 👥' : 'Einzelspiel 👤'} gestellt!`);
     }
 
     // Drag & Drop für die 4 Figuren
@@ -2339,26 +2431,57 @@
     }
 
     /*************************************************************************
-     * 12. MODAL: FELD-KATEGORIEN AUF DEM BRETT ANPASSEN
+     * 12. MODAL: FELD-KATEGORIEN & SPIELMODUS AUF DEM BRETT ANPASSEN
      *************************************************************************/
     function openFieldTypesModal() {
       const grid = document.getElementById('field-types-grid');
       grid.innerHTML = BOARD_LAYOUT.map(base => {
         const catId = getFieldCategoryId(base.id);
         const cat = CATEGORIES[catId] || CATEGORIES.quiz;
+        const isStart = catId === 'start';
+        const mode = getFieldMode(base.id);
+        const isCoop = mode === 'gemeinschaft';
+
         return `
-          <div class="rounded-xl bg-slate-950/80 border border-white/10 p-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
-                    style="background:${cat.color}">${cat.icon}</span>
-              <span class="font-display text-xs font-bold text-amber-300">Feld #${String(base.id).padStart(2, '0')}</span>
+          <div class="rounded-2xl bg-slate-950/85 border ${isCoop && !isStart ? 'border-amber-400/45' : 'border-white/10'} p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
+                      style="background:${cat.color}">${cat.icon}</span>
+                <span class="font-display text-xs font-bold text-amber-300">Feld #${String(base.id).padStart(2, '0')}</span>
+              </div>
+              <select onchange="changeBoardNodeCategory(${base.id}, this.value)"
+                class="rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-xs text-white font-bold max-w-[165px]">
+                ${Object.values(CATEGORIES).map(c =>
+                  `<option value="${c.id}" ${c.id === catId ? 'selected' : ''}>${c.icon} ${c.name}</option>`
+                ).join('')}
+              </select>
             </div>
-            <select onchange="changeBoardNodeCategory(${base.id}, this.value)"
-              class="rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-xs text-white font-bold">
-              ${Object.values(CATEGORIES).map(c =>
-                `<option value="${c.id}" ${c.id === catId ? 'selected' : ''}>${c.icon} ${c.name}</option>`
-              ).join('')}
-            </select>
+
+            ${isStart ? `
+              <div class="text-[11px] text-emerald-300/80 font-bold text-center py-1 rounded-lg bg-emerald-950/40 border border-emerald-500/20">
+                🔔 Startfeld (kein Spielmodus)
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                <button onclick="changeBoardNodeMode(${base.id}, 'einzel')"
+                  class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1
+                  ${!isCoop
+                    ? 'bg-sky-600 text-white border-sky-300 shadow'
+                    : 'bg-slate-900/90 text-slate-400 border-white/10 hover:text-white'}">
+                  <span>👤</span>
+                  <span>Einzelspiel</span>
+                </button>
+                <button onclick="changeBoardNodeMode(${base.id}, 'gemeinschaft')"
+                  class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1
+                  ${isCoop
+                    ? 'bg-amber-400 text-slate-950 border-yellow-200 shadow'
+                    : 'bg-slate-900/90 text-slate-400 border-white/10 hover:text-white'}">
+                  <span>👥</span>
+                  <span>Gemeinschaft</span>
+                </button>
+              </div>
+            `}
           </div>
         `;
       }).join('');
@@ -2371,6 +2494,16 @@
 
     function changeBoardNodeCategory(nodeId, newCatId) {
       fieldCategories[nodeId] = newCatId;
+      saveStateToStorage();
+      renderBoardNodes();
+      openFieldTypesModal();
+      if (nodeId === selectedNodeId) {
+        updateSelectedFieldCard();
+      }
+    }
+
+    function changeBoardNodeMode(nodeId, newMode) {
+      fieldModes[nodeId] = newMode === 'gemeinschaft' ? 'gemeinschaft' : 'einzel';
       saveStateToStorage();
       renderBoardNodes();
       openFieldTypesModal();
