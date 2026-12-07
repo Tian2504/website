@@ -556,24 +556,24 @@
           </button>
         </div>
 
-        <!-- DEUTLICHES MODUS-BANNER: EINZELSPIEL VS. GEMEINSCHAFTSSPIEL -->
-        <div id="field-mode-banner" class="hidden mt-3 rounded-2xl px-3.5 py-2.5 border-2 flex items-center justify-between gap-2.5 transition-all">
+        <!-- DEUTLICHES MODUS-BANNER DER GEZOGENEN AUFGABE: EINZELSPIEL VS. GEMEINSCHAFTSSPIEL -->
+        <div id="question-mode-banner" class="hidden mt-3 rounded-2xl px-3.5 py-2.5 border-2 flex items-center justify-between gap-2.5 transition-all">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="field-mode-icon" class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 bg-black/25 border border-white/25">
+            <div id="question-mode-icon" class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 bg-black/25 border border-white/25">
               👤
             </div>
             <div class="min-w-0">
-              <div id="field-mode-title" class="font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight">
-                EINZELSPIEL
+              <div id="question-mode-title" class="font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight">
+                EINZELSPIEL (ALLEINE)
               </div>
-              <div id="field-mode-subtitle" class="text-[11px] sm:text-xs font-bold opacity-95 truncate">
-                Nur die Gruppe am Zug spielt diese Runde!
+              <div id="question-mode-subtitle" class="text-[11px] sm:text-xs font-bold opacity-95 truncate">
+                Nur die Gruppe am Zug spielt diese Aufgabe!
               </div>
             </div>
           </div>
-          <button onclick="toggleCurrentFieldMode()"
+          <button onclick="toggleCurrentQuestionMode()"
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-white text-[11px] font-extrabold border border-white/25"
-            title="Spielmodus für dieses Feld zwischen Einzelspiel und Gemeinschaftsspiel wechseln">
+            title="Spielmodus für diese Aufgabe zwischen Einzelspiel und Gemeinschaftsspiel wechseln">
             ⇄ Wechseln
           </button>
         </div>
@@ -689,7 +689,7 @@
             <span>Fragen- & Spiele-Pool verwalten</span>
           </h2>
           <p class="text-xs text-sky-200/80">
-            Füge beliebig viele Fragen pro Kategorie hinzu. Keine Frage kommt doppelt – ist eine Kategorie leer, endet das Spiel!
+            Lege pro Aufgabe fest, ob sie <strong>👤 alleine (Einzelspiel)</strong> oder <strong>👥 gemeinsam (Gemeinschaftsspiel)</strong> gespielt wird!
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -720,20 +720,27 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-            <div class="md:col-span-6">
+            <div class="md:col-span-5">
               <input id="new-q-text" type="text" placeholder="Frage oder Spielaufgabe eingeben..."
                 class="w-full rounded-xl bg-slate-900 border border-white/20 px-3 py-2 text-sm text-white font-bold" />
             </div>
-            <div class="md:col-span-4">
+            <div class="md:col-span-3">
               <input id="new-q-answer" type="text" placeholder="Lösung / Hinweis (optional)..."
                 class="w-full rounded-xl bg-slate-900 border border-white/20 px-3 py-2 text-sm text-slate-200" />
             </div>
+            <div class="md:col-span-2">
+              <select id="new-q-mode" title="Spielmodus dieser Aufgabe"
+                class="w-full h-full rounded-xl bg-slate-900 border border-sky-400/40 px-2.5 py-2 text-xs text-white font-extrabold">
+                <option value="einzel">👤 Alleine (Einzel)</option>
+                <option value="gemeinschaft">👥 Gemeinsam (Alle)</option>
+              </select>
+            </div>
             <div class="md:col-span-2 flex items-center gap-1.5">
               <input id="new-q-coins" type="number" value="3" min="0" max="50" title="Empfohlene Münzen"
-                class="w-16 rounded-xl bg-slate-900 border border-amber-400/40 px-2 py-2 text-sm text-center text-amber-300 font-bold" />
+                class="w-14 rounded-xl bg-slate-900 border border-amber-400/40 px-2 py-2 text-sm text-center text-amber-300 font-bold" />
               <button onclick="addSingleQuestionToPool()"
                 class="btn-festive flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold">
-                Hinzufügen
+                + Neu
               </button>
             </div>
           </div>
@@ -741,10 +748,11 @@
           <!-- Aufklappbarer Mehrzeilen-Schnellimport -->
           <div id="bulk-import-box" class="hidden pt-2.5 border-t border-white/10 space-y-2">
             <p class="text-xs text-slate-300">
-              Füge beliebig viele Zeilen ein. Format pro Zeile: <code class="text-amber-300">Frage | Optionale Lösung/Hinweis | Münzen</code> (z. B. <code class="text-sky-300">Errate das Lied: „Leise rieselt der Schnee“ | Leise rieselt der Schnee | 2</code>)
+              Format pro Zeile: <code class="text-amber-300">Frage | Lösung/Hinweis | Münzen | Modus (alleine / gemeinsam)</code>
+              <br />Beispiel: <code class="text-sky-300">Schneeball-Zielwurf für alle Gruppen | Pro Treffer 1 Münze | 3 | gemeinsam</code>
             </p>
             <textarea id="bulk-import-textarea" rows="4"
-              placeholder="Errate das Lied: „Leise rieselt der Schnee“ | Leise rieselt der Schnee | 2&#10;Setze fort: „In der Weihnachtsbäckerei, gibt es manche ...“ | Leckerei | 2"
+              placeholder="Errate das Lied: „Leise rieselt der Schnee“ | Leise rieselt der Schnee | 2 | alleine&#10;Schneeball-Zielwurf für alle Gruppen | Pro Treffer 1 Münze | 3 | gemeinsam"
               class="w-full rounded-xl bg-slate-900 border border-sky-400/35 p-2.5 text-xs text-white font-mono"></textarea>
             <div class="flex justify-end">
               <button onclick="importBulkQuestions()"
@@ -761,7 +769,7 @@
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300" id="pool-list-header">
               Vorhandene Fragen (0)
             </h3>
-            <span class="text-[11px] text-slate-400">Gespielte Fragen werden erst wieder gezogen, wenn du sie zurücksetzt.</span>
+            <span class="text-[11px] text-slate-400">Klicke auf „👤 Alleine / 👥 Gemeinsam“, um den Modus jeder Aufgabe umzuschalten.</span>
           </div>
           <div id="pool-questions-list" class="space-y-2">
             <!-- Dynamisch per JS -->
@@ -780,17 +788,17 @@
     </div>
   </div>
 
-  <!-- MODAL 2: FELD-KATEGORIEN & SPIELMODUS AUF DEM BRETT ANPASSEN -->
+  <!-- MODAL 2: FELD-KATEGORIEN AUF DEM BRETT ANPASSEN -->
   <div id="field-types-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
-    <div class="glass-panel max-w-5xl w-full max-h-[90vh] rounded-3xl border-2 border-amber-400/45 flex flex-col overflow-hidden shadow-2xl">
+    <div class="glass-panel max-w-4xl w-full max-h-[88vh] rounded-3xl border-2 border-amber-400/45 flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 py-4 bg-slate-950/95 border-b border-amber-400/25 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-display text-xl font-bold text-white">🗺️ Spielfelder anpassen (Kategorie & Spielmodus)</h2>
-          <p class="text-xs text-sky-200/80">Lege für jedes Feld fest, welche Kategorie kommt und ob es ein <strong>👤 Einzelspiel</strong> oder <strong>👥 Gemeinschaftsspiel</strong> ist.</p>
+          <h2 class="font-display text-xl font-bold text-white">🗺️ Feld-Kategorien auf dem Brett anpassen</h2>
+          <p class="text-xs text-sky-200/80">Hier kannst du für jedes einzelne Feld festlegen, welche Kategorie gezogen wird (ob alleine oder gemeinsam wird direkt an jeder Aufgabe eingestellt).</p>
         </div>
         <button onclick="closeFieldTypesModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
       </div>
-      <div id="field-types-grid" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div id="field-types-grid" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         <!-- Dynamisch per JS -->
       </div>
       <div class="px-5 py-3 bg-slate-950/95 border-t border-amber-400/25 flex justify-end">
@@ -834,12 +842,12 @@
     </div>
   </div>
 
-  <!-- MODAL 4: WEIHNACHTS-SIEGEREHRUNG (WENN EINE KATEGORIE LEER IST) -->
+  <!-- MODAL 4: WEIHNACHTS-SIEGEREHRUNG (WENN 3 KATEGORIEN LEER SIND) -->
   <div id="winner-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md">
     <div class="glass-panel max-w-3xl w-full rounded-3xl border-2 border-amber-400 p-5 sm:p-7 text-center relative overflow-hidden shadow-2xl">
       <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-2">
         <span>🎄</span>
-        <span id="winner-end-reason">Eine Kategorie ist komplett leer gespielt!</span>
+        <span id="winner-end-reason">3 Kategorien sind komplett aufgebraucht!</span>
       </div>
 
       <h2 class="font-display text-2xl sm:text-4xl font-bold text-white">
@@ -885,7 +893,6 @@
   {
     "groups": null,
     "fieldCategories": {},
-    "fieldModes": {},
     "questionPool": null
   }
   </script>
@@ -963,68 +970,68 @@
     const PLAYABLE_CATEGORY_IDS = ['quiz', 'musik', 'action', 'schaetzen', 'glueck', 'grinch'];
 
     /*************************************************************************
-     * 2. STANDARD FRAGEN- & SPIELE-POOL (JE 8 FRAGEN PRO KATEGORIE)
+     * 2. STANDARD FRAGEN- & SPIELE-POOL (JEWEILS MIT mode: 'einzel' | 'gemeinschaft')
      *************************************************************************/
     const DEFAULT_QUESTION_POOL = {
       quiz: [
-        { id: 'q1', text: 'Wie heißt das berühmte Rentier mit der leuchtend roten Nase?', answer: 'Rudolph (Rudolph, the Red-Nosed Reindeer)', coins: 2, played: false },
-        { id: 'q2', text: 'Aus welchem Land stammt ursprünglich der Brauch, einen geschmückten Weihnachtsbaum aufzustellen?', answer: 'Aus Deutschland (erstmals im 16. Jahrhundert belegt)', coins: 3, played: false },
-        { id: 'q3', text: 'Wie viele Türchen hat ein klassischer Adventskalender?', answer: '24 Türchen (vom 1. bis zum 24. Dezember)', coins: 2, played: false },
-        { id: 'q4', text: 'Welche drei Gaben brachten die Heiligen Drei Könige dem Jesuskind laut Bibel?', answer: 'Gold, Weihrauch und Myrrhe', coins: 3, played: false },
-        { id: 'q5', text: 'In welchem Film bleibt der achtjährige Kevin allein zu Hause, während seine Familie nach Paris fliegt?', answer: 'Kevin – Allein zu Haus (Home Alone)', coins: 2, played: false },
-        { id: 'q6', text: 'Welches traditionelle Weihnachtsgebäck aus Dresden ist oft dick mit Puderzucker bestäubt?', answer: 'Christstollen (Dresdner Stollen)', coins: 2, played: false },
-        { id: 'q7', text: 'Wie heißt die Gefährtin des Nikolaus im Alpenraum, die oft mit Rute und Ketten auftritt?', answer: 'Krampus (oder Knecht Ruprecht in Nord-/Mitteldeutschland)', coins: 3, played: false },
-        { id: 'q8', text: 'An welchem Datum feiern die orthodoxen Kirchen traditionell Heiligabend nach dem Julianischen Kalender?', answer: 'Am 6. Januar (Weihnachtstag am 7. Januar)', coins: 3, played: false }
+        { id: 'q1', text: 'Wie heißt das berühmte Rentier mit der leuchtend roten Nase?', answer: 'Rudolph (Rudolph, the Red-Nosed Reindeer)', coins: 2, mode: 'einzel', played: false },
+        { id: 'q2', text: 'Aus welchem Land stammt ursprünglich der Brauch, einen geschmückten Weihnachtsbaum aufzustellen?', answer: 'Aus Deutschland (erstmals im 16. Jahrhundert belegt)', coins: 3, mode: 'einzel', played: false },
+        { id: 'q3', text: 'Wie viele Türchen hat ein klassischer Adventskalender?', answer: '24 Türchen (vom 1. bis zum 24. Dezember)', coins: 2, mode: 'einzel', played: false },
+        { id: 'q4', text: 'Welche drei Gaben brachten die Heiligen Drei Könige dem Jesuskind laut Bibel?', answer: 'Gold, Weihrauch und Myrrhe', coins: 3, mode: 'einzel', played: false },
+        { id: 'q5', text: 'In welchem Film bleibt der achtjährige Kevin allein zu Hause, während seine Familie nach Paris fliegt?', answer: 'Kevin – Allein zu Haus (Home Alone)', coins: 2, mode: 'einzel', played: false },
+        { id: 'q6', text: 'Welches traditionelle Weihnachtsgebäck aus Dresden ist oft dick mit Puderzucker bestäubt?', answer: 'Christstollen (Dresdner Stollen)', coins: 2, mode: 'einzel', played: false },
+        { id: 'q7', text: 'Wie heißt die Gefährtin des Nikolaus im Alpenraum, die oft mit Rute und Ketten auftritt?', answer: 'Krampus (oder Knecht Ruprecht in Nord-/Mitteldeutschland)', coins: 3, mode: 'einzel', played: false },
+        { id: 'q8', text: 'An welchem Datum feiern die orthodoxen Kirchen traditionell Heiligabend nach dem Julianischen Kalender?', answer: 'Am 6. Januar (Weihnachtstag am 7. Januar)', coins: 3, mode: 'einzel', played: false }
       ],
       musik: [
-        { id: 'm1', text: 'Liedtext-Lücke ergänzen: „In der Weihnachtsbäckerei, gibt es manche ...“ – wie gehen die nächsten zwei Zeilen weiter?', answer: '„... Leckerei. Zwischen Mehl und Milch macht so mancher Knilch eine riesengroße Kleckerei!“', coins: 2, played: false },
-        { id: 'm2', text: 'Musik-Wissen: Von welchem Duo stammt der weltberühmte Weihnachtshit „Last Christmas“ aus dem Jahr 1984?', answer: 'Wham! (George Michael & Andrew Ridgeley)', coins: 2, played: false },
-        { id: 'm3', text: 'Summ-Challenge: Ein Gruppenmitglied summt ein bekanntes Weihnachtslied – die eigene Gruppe muss es in 20 Sekunden erraten!', answer: 'Spielleiter flüstert dem Summenden z. B. „O Tannenbaum“, „Jingle Bells“ oder „Kling, Glöckchen“ zu.', coins: 3, played: false },
-        { id: 'm4', text: 'Lied-Titel erraten: Aus welchem berühmten Weihnachtslied stammt die Zeile „Schlaf in himmlischer Ruh“?', answer: 'Stille Nacht, heilige Nacht (komponiert 1818 von Franz Xaver Gruber & Joseph Mohr)', coins: 2, played: false },
-        { id: 'm5', text: 'Text-Fortsetzung: „Kling, Glöckchen, klingelingeling, kling, Glöckchen, kling! Lasst mich ein, ihr Kinder, ...“ – wie geht es weiter?', answer: '„... ist so kalt der Winter! Öffnet mir die Türen, lasst mich nicht erfrieren!“', coins: 3, played: false },
-        { id: 'm6', text: 'Musik-Quiz: Welche Sängerin landete 1994 mit „All I Want for Christmas Is You“ einen der erfolgreichsten Weihnachtssongs aller Zeiten?', answer: 'Mariah Carey', coins: 2, played: false },
-        { id: 'm7', text: 'Weihnachtslieder-Kettenreaktion: Nennt reihum mit allen Gruppen im Wechsel deutsche oder englische Weihnachtslieder – wer zuerst 5 Sek. stockt, scheidet aus!', answer: 'Die letzte verbleibende Gruppe holt die Münzen!', coins: 4, played: false },
-        { id: 'm8', text: 'Melodie-Raten: Wie viele „Lalala“ singt man im Refrain von „Deck the Halls“ nach „Deck the halls with boughs of holly“?', answer: 'Acht „La“: „Fa-la-la-la-la, la-la-la-la!“ (9 Silben insgesamt)', coins: 3, played: false }
+        { id: 'm1', text: 'Liedtext-Lücke ergänzen: „In der Weihnachtsbäckerei, gibt es manche ...“ – wie gehen die nächsten zwei Zeilen weiter?', answer: '„... Leckerei. Zwischen Mehl und Milch macht so mancher Knilch eine riesengroße Kleckerei!“', coins: 2, mode: 'einzel', played: false },
+        { id: 'm2', text: 'Musik-Wissen: Von welchem Duo stammt der weltberühmte Weihnachtshit „Last Christmas“ aus dem Jahr 1984?', answer: 'Wham! (George Michael & Andrew Ridgeley)', coins: 2, mode: 'einzel', played: false },
+        { id: 'm3', text: 'Summ-Challenge: Ein Gruppenmitglied summt ein bekanntes Weihnachtslied – die eigene Gruppe muss es in 20 Sekunden erraten!', answer: 'Spielleiter flüstert dem Summenden z. B. „O Tannenbaum“, „Jingle Bells“ oder „Kling, Glöckchen“ zu.', coins: 3, mode: 'einzel', played: false },
+        { id: 'm4', text: 'Lied-Titel erraten: Aus welchem berühmten Weihnachtslied stammt die Zeile „Schlaf in himmlischer Ruh“?', answer: 'Stille Nacht, heilige Nacht (komponiert 1818 von Franz Xaver Gruber & Joseph Mohr)', coins: 2, mode: 'einzel', played: false },
+        { id: 'm5', text: 'Text-Fortsetzung: „Kling, Glöckchen, klingelingeling, kling, Glöckchen, kling! Lasst mich ein, ihr Kinder, ...“ – wie geht es weiter?', answer: '„... ist so kalt der Winter! Öffnet mir die Türen, lasst mich nicht erfrieren!“', coins: 3, mode: 'einzel', played: false },
+        { id: 'm6', text: 'Musik-Quiz: Welche Sängerin landete 1994 mit „All I Want for Christmas Is You“ einen der erfolgreichsten Weihnachtssongs aller Zeiten?', answer: 'Mariah Carey', coins: 2, mode: 'einzel', played: false },
+        { id: 'm7', text: 'Weihnachtslieder-Kettenreaktion: Nennt reihum mit allen Gruppen im Wechsel deutsche oder englische Weihnachtslieder – wer zuerst 5 Sek. stockt, scheidet aus!', answer: 'Die letzte verbleibende Gruppe holt die Münzen!', coins: 4, mode: 'gemeinschaft', played: false },
+        { id: 'm8', text: 'Melodie-Raten: Wie viele „Lalala“ singt man im Refrain von „Deck the Halls“ nach „Deck the halls with boughs of holly“?', answer: 'Acht „La“: „Fa-la-la-la-la, la-la-la-la!“ (9 Silben insgesamt)', coins: 3, mode: 'einzel', played: false }
       ],
       action: [
-        { id: 'a1', text: 'Wichtel-Pantomime: Stellt pantomimisch eine typische Weihnachtstätigkeit dar (z. B. Plätzchen ausstechen, Schlitten fahren, Baum schmücken) – eure Gruppe rät!', answer: 'Erraten in unter 30 Sekunden = 3 Münzen!', coins: 3, played: false },
-        { id: 'a2', text: 'Schneeball-Zielwurf: Jede Gruppe wirft 3 Papier-Schneebälle aus 2 Metern Entfernung in einen Eimer oder Korb.', answer: 'Pro Treffer gibt es 1 Münze!', coins: 3, played: false },
-        { id: 'a3', text: 'Montagsmaler Weihnachten: Zeichnet in 30 Sekunden ohne Worte oder Buchstaben einen „Schneemann auf Skiern“!', answer: 'Errät es die eigene Gruppe, gibt es 3 Münzen.', coins: 3, played: false },
-        { id: 'a4', text: 'Tabu-Erklärspiel: Erklärt eurer Gruppe das Wort „ADVENTSKRANZ“ in 25 Sekunden, ohne „Kerze“, „Tanne“, „Weihnachten“ oder „Sonntag“ zu sagen!', answer: 'Geschafft = 3 Münzen!', coins: 3, played: false },
-        { id: 'a5', text: 'Geschenke-Stapeln: Stapelt in 30 Sekunden so viele Schachteln, Bücher oder Becher wie möglich zu einem stabilen Turm!', answer: 'Der höchste Turm (mind. 5 Sek. stehend) gewinnt.', coins: 3, played: false },
-        { id: 'a6', text: 'Wattebausch-Pusten: Pustet einen Wattebausch über den Tisch ins Ziel – die Hände bleiben dabei auf dem Rücken!', answer: 'Schnellste Gruppe holt 3 Münzen.', coins: 3, played: false },
-        { id: 'a7', text: 'Schneesturm-Stopptanz: Alle stehen auf und tanzen – ruft der Spielleiter „EISZEIT!“, frieren alle sofort ein!', answer: 'Wer wackelt, scheidet aus – letzte Gruppe gewinnt.', coins: 3, played: false },
-        { id: 'a8', text: 'Weihnachts-ABC: Nennt in eurer Gruppe in 35 Sekunden mindestens 12 verschiedene Weihnachtsbegriffe mit unterschiedlichen Anfangsbuchstaben!', answer: '12 Begriffe geschafft = 3 Münzen!', coins: 3, played: false }
+        { id: 'a1', text: 'Wichtel-Pantomime: Stellt pantomimisch eine typische Weihnachtstätigkeit dar (z. B. Plätzchen ausstechen, Schlitten fahren, Baum schmücken) – eure Gruppe rät!', answer: 'Erraten in unter 30 Sekunden = 3 Münzen!', coins: 3, mode: 'einzel', played: false },
+        { id: 'a2', text: 'Schneeball-Zielwurf: Jede Gruppe wirft 3 Papier-Schneebälle aus 2 Metern Entfernung in einen Eimer oder Korb.', answer: 'Pro Treffer gibt es 1 Münze!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 'a3', text: 'Montagsmaler Weihnachten: Zeichnet in 30 Sekunden ohne Worte oder Buchstaben einen „Schneemann auf Skiern“!', answer: 'Errät es die eigene Gruppe, gibt es 3 Münzen.', coins: 3, mode: 'einzel', played: false },
+        { id: 'a4', text: 'Tabu-Erklärspiel: Erklärt eurer Gruppe das Wort „ADVENTSKRANZ“ in 25 Sekunden, ohne „Kerze“, „Tanne“, „Weihnachten“ oder „Sonntag“ zu sagen!', answer: 'Geschafft = 3 Münzen!', coins: 3, mode: 'einzel', played: false },
+        { id: 'a5', text: 'Geschenke-Stapeln: Alle Gruppen stapeln gleichzeitig in 30 Sekunden so viele Schachteln, Bücher oder Becher wie möglich zu einem stabilen Turm!', answer: 'Der höchste Turm (mind. 5 Sek. stehend) gewinnt.', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 'a6', text: 'Wattebausch-Pusten: Alle Gruppen pusten gleichzeitig einen Wattebausch über den Tisch ins Ziel – die Hände bleiben dabei auf dem Rücken!', answer: 'Schnellste Gruppe holt 3 Münzen.', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 'a7', text: 'Schneesturm-Stopptanz: Alle Gruppen stehen auf und tanzen – ruft der Spielleiter „EISZEIT!“, frieren alle sofort ein!', answer: 'Wer wackelt, scheidet aus – letzte Gruppe gewinnt.', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 'a8', text: 'Weihnachts-ABC: Nennt in eurer Gruppe in 35 Sekunden mindestens 12 verschiedene Weihnachtsbegriffe mit unterschiedlichen Anfangsbuchstaben!', answer: '12 Begriffe geschafft = 3 Münzen!', coins: 3, mode: 'einzel', played: false }
       ],
       schaetzen: [
-        { id: 's1', text: 'Schätzfrage (Alle Gruppen): Wie viele Nadeln hat ein durchschnittlicher 1,80 m großer Weihnachtsbaum ungefähr?', answer: 'Etwa 150.000 bis 200.000 Nadeln! Die Gruppe mit der nächsten Schätzung gewinnt.', coins: 3, played: false },
-        { id: 's2', text: 'Schätzfrage (Alle Gruppen): Wie schwer war der größte jemals gebackene Dresdner Christstollen der Welt (in Kilogramm)?', answer: 'Rund 4.246 Kilogramm (über 4,2 Tonnen)!', coins: 3, played: false },
-        { id: 's3', text: 'Schätzfrage (Alle Gruppen): Wie viele Weihnachtsbäume werden in Deutschland jedes Jahr ungefähr verkauft?', answer: 'Rund 25 bis 29 Millionen Weihnachtsbäume!', coins: 3, played: false },
-        { id: 's4', text: 'Schätzfrage (Alle Gruppen): Wie hoch war der höchste jemals aufgestellte Weihnachtsbaum der Welt (1950 in Seattle, USA)?', answer: '67,36 Meter (rund 67 Meter)!', coins: 3, played: false },
-        { id: 's5', text: 'Schätzfrage (Alle Gruppen): Wie viele Briefe erhält das Christkind-Postamt in Himmelpfort (Brandenburg) pro Jahr ungefähr?', answer: 'Rund 300.000 Wunschzettel aus aller Welt!', coins: 3, played: false },
-        { id: 's6', text: 'Schätzfrage (Alle Gruppen): In welchem Jahr wurde die erste elektrische Weihnachtsbaum-Lichterkette in New York erfunden?', answer: 'Im Jahr 1882 (durch Edward Hibberd Johnson, einem Kollegen von Thomas Edison)!', coins: 3, played: false },
-        { id: 's7', text: 'Schätzfrage (Alle Gruppen): Wie viele Kilometer müsste der Weihnachtsmann an Heiligabend zurücklegen, um alle Haushalte der Welt zu besuchen?', answer: 'Rund 120 bis 160 Millionen Kilometer!', coins: 3, played: false },
-        { id: 's8', text: 'Schätzfrage (Alle Gruppen): Wie viele Schokoladen-Nikoläuse und Weihnachtsmänner werden in Deutschland pro Jahr ungefähr produziert?', answer: 'Rund 160 bis 170 Millionen Stück!', coins: 3, played: false }
+        { id: 's1', text: 'Schätzfrage (Alle Gruppen): Wie viele Nadeln hat ein durchschnittlicher 1,80 m großer Weihnachtsbaum ungefähr?', answer: 'Etwa 150.000 bis 200.000 Nadeln! Die Gruppe mit der nächsten Schätzung gewinnt.', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's2', text: 'Schätzfrage (Alle Gruppen): Wie schwer war der größte jemals gebackene Dresdner Christstollen der Welt (in Kilogramm)?', answer: 'Rund 4.246 Kilogramm (über 4,2 Tonnen)!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's3', text: 'Schätzfrage (Alle Gruppen): Wie viele Weihnachtsbäume werden in Deutschland jedes Jahr ungefähr verkauft?', answer: 'Rund 25 bis 29 Millionen Weihnachtsbäume!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's4', text: 'Schätzfrage (Alle Gruppen): Wie hoch war der höchste jemals aufgestellte Weihnachtsbaum der Welt (1950 in Seattle, USA)?', answer: '67,36 Meter (rund 67 Meter)!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's5', text: 'Schätzfrage (Alle Gruppen): Wie viele Briefe erhält das Christkind-Postamt in Himmelpfort (Brandenburg) pro Jahr ungefähr?', answer: 'Rund 300.000 Wunschzettel aus aller Welt!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's6', text: 'Schätzfrage (Alle Gruppen): In welchem Jahr wurde die erste elektrische Weihnachtsbaum-Lichterkette in New York erfunden?', answer: 'Im Jahr 1882 (durch Edward Hibberd Johnson, einem Kollegen von Thomas Edison)!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's7', text: 'Schätzfrage (Alle Gruppen): Wie viele Kilometer müsste der Weihnachtsmann an Heiligabend zurücklegen, um alle Haushalte der Welt zu besuchen?', answer: 'Rund 120 bis 160 Millionen Kilometer!', coins: 3, mode: 'gemeinschaft', played: false },
+        { id: 's8', text: 'Schätzfrage (Alle Gruppen): Wie viele Schokoladen-Nikoläuse und Weihnachtsmänner werden in Deutschland pro Jahr ungefähr produziert?', answer: 'Rund 160 bis 170 Millionen Stück!', coins: 3, mode: 'gemeinschaft', played: false }
       ],
       glueck: [
-        { id: 'g1', text: 'Glücksstern-Blitz: Nennt in 10 Sekunden 5 typische Weihnachtsgewürze – schafft ihr es, schenkt euch der Glücksstern 3 Münzen!', answer: 'Zimt, Nelken, Kardamom, Anis, Muskat, Vanille, Sternanis, Ingwer ...', coins: 3, played: false },
-        { id: 'g2', text: 'Sternen-Münzwurf: Wählt Kopf oder Zahl – liegt eure Gruppe richtig, gibt es sofort 3 Glücksmünzen!', answer: 'Spielleiter wirft eine Münze (oder wählt verdeckt 1 oder 2).', coins: 3, played: false },
-        { id: 'g3', text: 'Wichtel-Geschenk: Eure Gruppe hat Glück! Ihr erhaltet sofort 2 Bonus-Münzen und dürft einer anderen Gruppe 1 Wunsch-Kompliment machen.', answer: 'Sofort +2 Münzen für die Gruppe am Zug!', coins: 2, played: false },
-        { id: 'g4', text: 'Schneekugel-Orakel: Erratet die geheime Zahl des Spielleiters zwischen 1 und 10 (ihr habt 2 Versuche)!', answer: 'Treffer = 4 Münzen! Sonst 1 Trostmünze.', coins: 4, played: false },
-        { id: 'g5', text: 'Schnelle Reim-Runde: Findet in 15 Sekunden 4 Wörter, die sich auf „STERN“ reimen!', answer: 'Z. B. fern, gern, Kern, lernen, Laterne ... = 3 Münzen!', coins: 3, played: false },
-        { id: 'g6', text: 'Nordpol-Express: Nennt 4 Länder, in denen an Weihnachten normalerweise Sommer ist!', answer: 'Z. B. Australien, Neuseeland, Südafrika, Brasilien, Argentinien, Chile = 3 Münzen!', coins: 3, played: false },
-        { id: 'g7', text: 'Zimt-Nase: Nennt 5 Dinge, die typischerweise rot und weiß sind und zu Weihnachten passen!', answer: 'Zuckerstange, Weihnachtsmann-Mütze, Fliegenpilz, Kerze, Geschenkband = 3 Münzen!', coins: 3, played: false },
-        { id: 'g8', text: 'Goldener Sternenregen: Alle Gruppen erhalten 1 Münze – die Gruppe am Zug erhält sogar 3 Münzen!', answer: 'Spielleiter verteilt die Münzen direkt an alle.', coins: 3, played: false }
+        { id: 'g1', text: 'Glücksstern-Blitz: Nennt in 10 Sekunden 5 typische Weihnachtsgewürze – schafft ihr es, schenkt euch der Glücksstern 3 Münzen!', answer: 'Zimt, Nelken, Kardamom, Anis, Muskat, Vanille, Sternanis, Ingwer ...', coins: 3, mode: 'einzel', played: false },
+        { id: 'g2', text: 'Sternen-Münzwurf: Wählt Kopf oder Zahl – liegt eure Gruppe richtig, gibt es sofort 3 Glücksmünzen!', answer: 'Spielleiter wirft eine Münze (oder wählt verdeckt 1 oder 2).', coins: 3, mode: 'einzel', played: false },
+        { id: 'g3', text: 'Wichtel-Geschenk: Eure Gruppe hat Glück! Ihr erhaltet sofort 2 Bonus-Münzen und dürft einer anderen Gruppe 1 Wunsch-Kompliment machen.', answer: 'Sofort +2 Münzen für die Gruppe am Zug!', coins: 2, mode: 'einzel', played: false },
+        { id: 'g4', text: 'Schneekugel-Orakel: Erratet die geheime Zahl des Spielleiters zwischen 1 und 10 (ihr habt 2 Versuche)!', answer: 'Treffer = 4 Münzen! Sonst 1 Trostmünze.', coins: 4, mode: 'einzel', played: false },
+        { id: 'g5', text: 'Schnelle Reim-Runde: Findet in 15 Sekunden 4 Wörter, die sich auf „STERN“ reimen!', answer: 'Z. B. fern, gern, Kern, lernen, Laterne ... = 3 Münzen!', coins: 3, mode: 'einzel', played: false },
+        { id: 'g6', text: 'Nordpol-Express: Nennt 4 Länder, in denen an Weihnachten normalerweise Sommer ist!', answer: 'Z. B. Australien, Neuseeland, Südafrika, Brasilien, Argentinien, Chile = 3 Münzen!', coins: 3, mode: 'einzel', played: false },
+        { id: 'g7', text: 'Zimt-Nase: Nennt 5 Dinge, die typischerweise rot und weiß sind und zu Weihnachten passen!', answer: 'Zuckerstange, Weihnachtsmann-Mütze, Fliegenpilz, Kerze, Geschenkband = 3 Münzen!', coins: 3, mode: 'einzel', played: false },
+        { id: 'g8', text: 'Goldener Sternenregen: Alle Gruppen erhalten 1 Münze – die Gruppe am Zug erhält sogar 3 Münzen!', answer: 'Spielleiter verteilt die Münzen direkt an alle.', coins: 3, mode: 'gemeinschaft', played: false }
       ],
       grinch: [
-        { id: 'r1', text: 'GRINCH-RISIKO: Nennt in 15 Sekunden 8 verschiedene Weihnachtsgebäck-Sorten – schafft ihr es nicht, klaut der Grinch 2 Münzen!', answer: 'Geschafft = +4 Münzen | Nicht geschafft = -2 Münzen!', coins: 4, played: false },
-        { id: 'r2', text: 'GRINCH-RISIKO: Buchstabiert das Wort „WEIHNACHTSMANNMÜTZE“ fehlerfrei rückwärts (ohne Aufschreiben)!', answer: 'E-Z-T-Ü-M-N-N-A-M-S-T-H-C-A-N-H-I-E-W | Geschafft = +5 Münzen | Fehler = -2 Münzen!', coins: 5, played: false },
-        { id: 'r3', text: 'GRINCH-RISIKO: Haltet alle zusammen 20 Sekunden lang die Standwaage auf einem Bein ohne umzufallen!', answer: 'Geschafft = +4 Münzen | Umgefallen = -2 Münzen!', coins: 4, played: false },
-        { id: 'r4', text: 'GRINCH-RISIKO: Erzählt einen Weihnachtswitz, über den mindestens eine andere Gruppe laut lachen muss!', answer: 'Lacher = +4 Münzen | Kein Lacher = -1 Münze!', coins: 4, played: false },
-        { id: 'r5', text: 'GRINCH-RISIKO: Zählt laut als Gruppe abwechselnd von 30 rückwärts in 3er-Schritten (30, 27, 24 ...) in unter 12 Sekunden!', answer: '30, 27, 24, 21, 18, 15, 12, 9, 6, 3, 0 | Geschafft = +4 Münzen | Fehler = -2 Münzen!', coins: 4, played: false },
-        { id: 'r6', text: 'GRINCH-RISIKO: Nennt 5 Weihnachtsfilme, die NICHT „Kevin – Allein zu Haus“ sind, in nur 12 Sekunden!', answer: 'Z. B. Der Grinch, Der Polarexpress, Drei Haselnüsse für Aschenbrödel, Tatsächlich... Liebe, Elf = +4 Münzen!', coins: 4, played: false },
-        { id: 'r7', text: 'GRINCH-RISIKO: Sprecht diesen Zungenbrecher 3-mal hintereinander fehlerfrei: „Zehn zahme Zwerge zeigen zehn zuckersüße Zimtsterne.“', answer: 'Geschafft = +4 Münzen | Verhaspelt = -2 Münzen!', coins: 4, played: false },
-        { id: 'r8', text: 'GRINCH-RISIKO: Der Grinch fordert ein Blitz-Duell! Wählt eine gegnerische Gruppe für Schere-Stein-Papier (Best of 3) um 4 Münzen!', answer: 'Sieger erhält +4 Münzen, Verlierer -2 Münzen.', coins: 4, played: false }
+        { id: 'r1', text: 'GRINCH-RISIKO: Nennt in 15 Sekunden 8 verschiedene Weihnachtsgebäck-Sorten – schafft ihr es nicht, klaut der Grinch 2 Münzen!', answer: 'Geschafft = +4 Münzen | Nicht geschafft = -2 Münzen!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r2', text: 'GRINCH-RISIKO: Buchstabiert das Wort „WEIHNACHTSMANNMÜTZE“ fehlerfrei rückwärts (ohne Aufschreiben)!', answer: 'E-Z-T-Ü-M-N-N-A-M-S-T-H-C-A-N-H-I-E-W | Geschafft = +5 Münzen | Fehler = -2 Münzen!', coins: 5, mode: 'einzel', played: false },
+        { id: 'r3', text: 'GRINCH-RISIKO: Haltet alle zusammen 20 Sekunden lang die Standwaage auf einem Bein ohne umzufallen!', answer: 'Geschafft = +4 Münzen | Umgefallen = -2 Münzen!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r4', text: 'GRINCH-RISIKO: Erzählt einen Weihnachtswitz, über den mindestens eine andere Gruppe laut lachen muss!', answer: 'Lacher = +4 Münzen | Kein Lacher = -1 Münze!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r5', text: 'GRINCH-RISIKO: Zählt laut als Gruppe abwechselnd von 30 rückwärts in 3er-Schritten (30, 27, 24 ...) in unter 12 Sekunden!', answer: '30, 27, 24, 21, 18, 15, 12, 9, 6, 3, 0 | Geschafft = +4 Münzen | Fehler = -2 Münzen!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r6', text: 'GRINCH-RISIKO: Nennt 5 Weihnachtsfilme, die NICHT „Kevin – Allein zu Haus“ sind, in nur 12 Sekunden!', answer: 'Z. B. Der Grinch, Der Polarexpress, Drei Haselnüsse für Aschenbrödel, Tatsächlich... Liebe, Elf = +4 Münzen!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r7', text: 'GRINCH-RISIKO: Sprecht diesen Zungenbrecher 3-mal hintereinander fehlerfrei: „Zehn zahme Zwerge zeigen zehn zuckersüße Zimtsterne.“', answer: 'Geschafft = +4 Münzen | Verhaspelt = -2 Münzen!', coins: 4, mode: 'einzel', played: false },
+        { id: 'r8', text: 'GRINCH-RISIKO: Der Grinch fordert ein Blitz-Duell! Wählt eine gegnerische Gruppe für Schere-Stein-Papier (Best of 3) um 4 Münzen!', answer: 'Sieger erhält +4 Münzen, Verlierer -2 Münzen.', coins: 4, mode: 'einzel', played: false }
       ]
     };
 
@@ -1156,7 +1163,6 @@
 
     let groups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
     let fieldCategories = {}; // { [nodeId]: 'quiz' | 'musik' | ... }
-    let fieldModes = {};      // { [nodeId]: 'einzel' | 'gemeinschaft' }
     let questionPool = JSON.parse(JSON.stringify(DEFAULT_QUESTION_POOL));
     let signpostStates = { sign1: 0, sign2: 0, sign3: 0 };
 
@@ -1182,10 +1188,9 @@
     let snowEnabled = true;
 
     /*************************************************************************
-     * 5. SPEICHERN, LADEN & BACKUP (JSON EXPORT / IMPORT + GITHUB PAGES)
+     * 5. SPEICHERN, LADEN & BACKUP (JSON EXPORT / IMPORT)
      *************************************************************************/
     function loadSavedState() {
-      // 1. Eingebettete Daten im HTML lesen (falls von GitHub Pages geladen)
       try {
         const embeddedEl = document.getElementById('board-embedded-data');
         if (embeddedEl && embeddedEl.textContent.trim()) {
@@ -1196,9 +1201,6 @@
           if (parsed.fieldCategories && typeof parsed.fieldCategories === 'object') {
             fieldCategories = sanitizeFieldCategories(parsed.fieldCategories);
           }
-          if (parsed.fieldModes && typeof parsed.fieldModes === 'object') {
-            fieldModes = sanitizeFieldModes(parsed.fieldModes);
-          }
           if (parsed.questionPool && typeof parsed.questionPool === 'object') {
             questionPool = normalizePoolStructure(parsed.questionPool);
           }
@@ -1207,9 +1209,8 @@
         console.warn('Hinweis eingebettete Daten:', e);
       }
 
-      // 2. Neuere lokale Sitzungsdaten aus localStorage laden
       try {
-        const saved = localStorage.getItem('weihnachts_wunderland_musik_v3');
+        const saved = localStorage.getItem('weihnachts_wunderland_musik_v4');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed.groups) && parsed.groups.length === 4) {
@@ -1217,9 +1218,6 @@
           }
           if (parsed.fieldCategories && typeof parsed.fieldCategories === 'object') {
             fieldCategories = sanitizeFieldCategories(parsed.fieldCategories);
-          }
-          if (parsed.fieldModes && typeof parsed.fieldModes === 'object') {
-            fieldModes = sanitizeFieldModes(parsed.fieldModes);
           }
           if (parsed.questionPool && typeof parsed.questionPool === 'object') {
             questionPool = normalizePoolStructure(parsed.questionPool);
@@ -1239,7 +1237,6 @@
       }
     }
 
-    // Stellt sicher, dass nur gültige Kategorien (ohne alte "item"/"vs") verwendet werden
     function sanitizeFieldCategories(rawMap) {
       const cleaned = {};
       Object.entries(rawMap || {}).forEach(([k, v]) => {
@@ -1250,19 +1247,12 @@
       return cleaned;
     }
 
-    // Stellt sicher, dass nur gültige Spielmodi ('einzel' oder 'gemeinschaft') verwendet werden
-    function sanitizeFieldModes(rawMap) {
-      const cleaned = {};
-      Object.entries(rawMap || {}).forEach(([k, v]) => {
-        if (v === 'einzel' || v === 'gemeinschaft') {
-          cleaned[k] = v;
-        }
-      });
-      return cleaned;
-    }
-
-    function getFieldMode(nodeId) {
-      return fieldModes[nodeId] === 'gemeinschaft' ? 'gemeinschaft' : 'einzel';
+    function parseModeValue(raw) {
+      const str = String(raw || '').trim().toLowerCase();
+      if (str === 'gemeinschaft' || str === 'gemeinsam' || str === 'alle' || str === 'team' || str === 'coop') {
+        return 'gemeinschaft';
+      }
+      return 'einzel';
     }
 
     function normalizePoolStructure(poolObj) {
@@ -1274,6 +1264,7 @@
           text: String(item.text || ''),
           answer: String(item.answer || ''),
           coins: Number.isFinite(Number(item.coins)) ? Number(item.coins) : 3,
+          mode: parseModeValue(item.mode),
           played: Boolean(item.played)
         }));
       });
@@ -1282,10 +1273,9 @@
 
     function saveStateToStorage() {
       try {
-        localStorage.setItem('weihnachts_wunderland_musik_v3', JSON.stringify({
+        localStorage.setItem('weihnachts_wunderland_musik_v4', JSON.stringify({
           groups,
           fieldCategories,
-          fieldModes,
           questionPool,
           signpostStates,
           activeGroupId,
@@ -1300,11 +1290,10 @@
     function downloadJsonBackup() {
       const backupPayload = {
         app: 'Weihnachts-Wunderland',
-        version: 3,
+        version: 4,
         exportedAt: new Date().toISOString(),
         groups,
         fieldCategories,
-        fieldModes,
         questionPool,
         signpostStates,
         activeGroupId,
@@ -1353,7 +1342,6 @@
             nodeId: Number(g.nodeId) || 1
           }));
           fieldCategories = sanitizeFieldCategories(parsed.fieldCategories || {});
-          fieldModes = sanitizeFieldModes(parsed.fieldModes || {});
           questionPool = normalizePoolStructure(parsed.questionPool);
           if (parsed.signpostStates) signpostStates = { ...signpostStates, ...parsed.signpostStates };
           if (parsed.activeGroupId) activeGroupId = parsed.activeGroupId;
@@ -1393,20 +1381,17 @@
     }
 
     function executeFullGameRestart() {
-      // 1. Alle 4 Gruppen-Münzen auf 0 & Position auf Startfeld #01
       groups.forEach(g => {
         g.coins = 0;
         g.nodeId = 1;
       });
 
-      // 2. Alle Fragen in allen 6 Kategorien wieder als ungespielt markieren
       PLAYABLE_CATEGORY_IDS.forEach(catId => {
         (questionPool[catId] || []).forEach(q => {
           q.played = false;
         });
       });
 
-      // 3. Aktiven Spielstatus zurücksetzen
       activeGroupId = groups[0].id;
       selectedNodeId = 1;
       currentDrawnQuestion = null;
@@ -1457,7 +1442,6 @@
       const catMeta = CATEGORIES[catId];
       const unplayed = getUnplayedQuestions(catId);
 
-      // Falls diese Kategorie bereits leer ist
       if (unplayed.length === 0) {
         currentDrawnQuestion = null;
         if (getExhaustedCategories().length >= 3) {
@@ -1469,7 +1453,6 @@
         return;
       }
 
-      // Zufällige ungespielte Frage auswählen & sofort als gespielt markieren
       const randomIdx = Math.floor(Math.random() * unplayed.length);
       const chosen = unplayed[randomIdx];
       chosen.played = true;
@@ -1525,6 +1508,18 @@
       showToast('Fehlklick korrigiert: Frage liegt wieder ungespielt im Pool.');
     }
 
+    function toggleCurrentQuestionMode() {
+      if (!currentDrawnQuestion || !currentDrawnQuestion.questionObj) return;
+      const q = currentDrawnQuestion.questionObj;
+      q.mode = q.mode === 'gemeinschaft' ? 'einzel' : 'gemeinschaft';
+      saveStateToStorage();
+      updateSelectedFieldCard();
+      if (!document.getElementById('pool-modal').classList.contains('hidden')) {
+        renderPoolQuestionsList();
+      }
+      showToast(`Aufgabe auf ${q.mode === 'gemeinschaft' ? '👥 Gemeinschaftsspiel (alle)' : '👤 Einzelspiel (alleine)'} umgestellt!`);
+    }
+
     function toggleAnswerReveal() {
       answerRevealed = !answerRevealed;
       const ansEl = document.getElementById('drawn-question-answer');
@@ -1553,7 +1548,6 @@
         return `<text x="${x}" y="${y}" font-size="14" opacity="0.8" class="${cls}">❄️</text>`;
       }).join('');
 
-      // Verschneite Tannenbäume am Kartenrand
       const borderTreesGroup = document.getElementById('layer-border-trees');
       const edgeTrees = [
         [45, 55, 1.0], [115, 35, 0.9], [40, 145, 0.95], [35, 540, 1.05],
@@ -1606,15 +1600,13 @@
         const catMeta = CATEGORIES[catId] || CATEGORIES.quiz;
         const isSelected = baseNode.id === selectedNodeId;
         const isStart = catId === 'start';
-        const mode = getFieldMode(baseNode.id);
-        const isCoop = mode === 'gemeinschaft';
 
         html += `
           <g class="board-node ${isSelected ? 'selected-node' : ''}"
              data-node-id="${baseNode.id}"
              transform="translate(${baseNode.x}, ${baseNode.y})"
              onclick="handleNodeClick(${baseNode.id})">
-            <title>Feld #${baseNode.id} – ${catMeta.name}${isStart ? '' : (isCoop ? ' (Gemeinschaftsspiel)' : ' (Einzelspiel)')}</title>
+            <title>Feld #${baseNode.id} – ${catMeta.name}</title>
         `;
 
         if (isStart) {
@@ -1626,13 +1618,8 @@
         } else {
           html += `
             <circle cx="0" cy="2.5" r="20" fill="rgba(0,0,0,0.38)" />
-            ${isCoop ? `<circle cx="0" cy="0" r="23.5" fill="none" stroke="#fde047" stroke-width="2.2" stroke-dasharray="4 2.5" opacity="0.95" />` : ''}
-            <circle class="node-ring" cx="0" cy="0" r="19.5" fill="${catMeta.color}" stroke="${isCoop ? '#fde047' : catMeta.border}" stroke-width="${isCoop ? '3.8' : '3.2'}" />
+            <circle class="node-ring" cx="0" cy="0" r="19.5" fill="${catMeta.color}" stroke="${catMeta.border}" stroke-width="3.2" />
             <text x="0" y="5.8" text-anchor="middle" font-family="Fredoka" font-size="16" font-weight="bold" fill="#ffffff">${catMeta.icon}</text>
-            <g transform="translate(-14, -14)">
-              <rect x="-8" y="-7" width="16" height="13" rx="6" fill="${isCoop ? '#f59e0b' : '#0f172a'}" stroke="${isCoop ? '#fef08a' : '#7dd3fc'}" stroke-width="1.2" />
-              <text x="0" y="2.8" text-anchor="middle" font-size="8.5">${isCoop ? '👥' : '👤'}</text>
-            </g>
           `;
         }
 
@@ -2005,10 +1992,10 @@
         `Feld #${String(selectedNodeId).padStart(2, '0')}`;
       document.getElementById('selected-field-category-badge').textContent = catMeta.name;
 
-      const modeBanner = document.getElementById('field-mode-banner');
-      const modeIcon = document.getElementById('field-mode-icon');
-      const modeTitle = document.getElementById('field-mode-title');
-      const modeSubtitle = document.getElementById('field-mode-subtitle');
+      const modeBanner = document.getElementById('question-mode-banner');
+      const modeIcon = document.getElementById('question-mode-icon');
+      const modeTitle = document.getElementById('question-mode-title');
+      const modeSubtitle = document.getElementById('question-mode-subtitle');
 
       const returnBtn = document.getElementById('btn-return-question');
       const warnBanner = document.getElementById('last-question-warning');
@@ -2025,7 +2012,6 @@
       const exhaustedList = getExhaustedCategories();
       const exhaustedCount = exhaustedList.length;
 
-      // Meilenstein-Banner bei 1 oder 2 aufgebrauchten Kategorien anzeigen
       if (exhaustedCount === 1 || exhaustedCount === 2) {
         const leftCats = 3 - exhaustedCount;
         milestoneText.textContent = `${exhaustedCount}. Kategorie aufgebraucht! Noch ${leftCats} ${leftCats === 1 ? 'Kategorie' : 'Kategorien'} bis zum großen Finale.`;
@@ -2044,26 +2030,6 @@
         coinsBadge.classList.add('hidden');
         answerWrapper.classList.add('hidden');
       } else {
-        const mode = getFieldMode(selectedNodeId);
-        const isCoop = mode === 'gemeinschaft';
-        const activeGrp = groups.find(g => g.id === activeGroupId);
-        const activeGrpName = activeGrp ? activeGrp.name : 'Gruppe am Zug';
-
-        modeBanner.classList.remove('hidden');
-        if (isCoop) {
-          modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-amber-300 bg-gradient-to-r from-emerald-900/95 via-teal-900/95 to-amber-900/90 text-white shadow-lg flex items-center justify-between gap-2.5 transition-all';
-          modeIcon.textContent = '👥';
-          modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-amber-300';
-          modeTitle.textContent = 'GEMEINSCHAFTSSPIEL';
-          modeSubtitle.textContent = 'Alle 4 Gruppen spielen diese Runde gemeinsam / gleichzeitig!';
-        } else {
-          modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-sky-400/75 bg-gradient-to-r from-sky-950/95 to-indigo-950/95 text-white shadow-md flex items-center justify-between gap-2.5 transition-all';
-          modeIcon.textContent = '👤';
-          modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-sky-300';
-          modeTitle.textContent = 'EINZELSPIEL';
-          modeSubtitle.textContent = `Nur „${activeGrpName}“ spielt diese Runde!`;
-        }
-
         const activeCatId = currentDrawnQuestion ? currentDrawnQuestion.categoryId : catId;
         const activeCatMeta = CATEGORIES[activeCatId] || catMeta;
         const total = (questionPool[activeCatId] || []).length;
@@ -2072,6 +2038,26 @@
 
         if (currentDrawnQuestion) {
           const q = currentDrawnQuestion.questionObj;
+          const isCoop = q.mode === 'gemeinschaft';
+          const activeGrp = groups.find(g => g.id === activeGroupId);
+          const activeGrpName = activeGrp ? activeGrp.name : 'Gruppe am Zug';
+
+          // Deutliches Banner für den Spielmodus DER GEZOGENEN AUFGABE
+          modeBanner.classList.remove('hidden');
+          if (isCoop) {
+            modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-amber-300 bg-gradient-to-r from-emerald-900/95 via-teal-900/95 to-amber-900/90 text-white shadow-lg flex items-center justify-between gap-2.5 transition-all';
+            modeIcon.textContent = '👥';
+            modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-amber-300';
+            modeTitle.textContent = 'GEMEINSCHAFTSSPIEL (ALLE)';
+            modeSubtitle.textContent = 'Alle 4 Gruppen spielen diese Aufgabe gemeinsam!';
+          } else {
+            modeBanner.className = 'mt-3 rounded-2xl px-3.5 py-2.5 border-2 border-sky-400/75 bg-gradient-to-r from-sky-950/95 to-indigo-950/95 text-white shadow-md flex items-center justify-between gap-2.5 transition-all';
+            modeIcon.textContent = '👤';
+            modeTitle.className = 'font-display text-sm sm:text-base font-extrabold tracking-wide uppercase leading-tight text-sky-300';
+            modeTitle.textContent = 'EINZELSPIEL (ALLEINE)';
+            modeSubtitle.textContent = `Nur „${activeGrpName}“ spielt diese Aufgabe alleine!`;
+          }
+
           titleEl.textContent = q.text;
           returnBtn.classList.remove('hidden');
           fallbackBox.classList.add('hidden');
@@ -2095,6 +2081,7 @@
             warnBanner.classList.add('hidden');
           }
         } else {
+          modeBanner.classList.add('hidden');
           returnBtn.classList.add('hidden');
           warnBanner.classList.add('hidden');
           coinsBadge.classList.add('hidden');
@@ -2143,17 +2130,6 @@
       document.querySelectorAll('.board-node').forEach(el => {
         el.classList.toggle('selected-node', Number(el.dataset.nodeId) === selectedNodeId);
       });
-    }
-
-    function toggleCurrentFieldMode() {
-      const catId = getFieldCategoryId(selectedNodeId);
-      if (catId === 'start') return;
-      const nextMode = getFieldMode(selectedNodeId) === 'gemeinschaft' ? 'einzel' : 'gemeinschaft';
-      fieldModes[selectedNodeId] = nextMode;
-      saveStateToStorage();
-      renderBoardNodes();
-      updateSelectedFieldCard();
-      showToast(`Feld #${String(selectedNodeId).padStart(2, '0')} auf ${nextMode === 'gemeinschaft' ? 'Gemeinschaftsspiel 👥' : 'Einzelspiel 👤'} gestellt!`);
     }
 
     // Drag & Drop für die 4 Figuren
@@ -2228,7 +2204,7 @@
     });
 
     /*************************************************************************
-     * 11. MODAL: FRAGEN-POOL VERWALTEN (HINZUFÜGEN, BULK-IMPORT, STATUS)
+     * 11. MODAL: FRAGEN-POOL VERWALTEN (HINZUFÜGEN, BULK-IMPORT, MODUS)
      *************************************************************************/
     function openPoolModal(catId = null) {
       if (catId && PLAYABLE_CATEGORY_IDS.includes(catId)) {
@@ -2282,6 +2258,7 @@
     function addSingleQuestionToPool() {
       const textEl = document.getElementById('new-q-text');
       const ansEl = document.getElementById('new-q-answer');
+      const modeEl = document.getElementById('new-q-mode');
       const coinsEl = document.getElementById('new-q-coins');
 
       const text = textEl.value.trim();
@@ -2291,6 +2268,7 @@
       }
 
       const answer = ansEl.value.trim();
+      const mode = parseModeValue(modeEl.value);
       const coins = parseInt(coinsEl.value, 10) || 3;
 
       questionPool[activePoolModalCat].unshift({
@@ -2298,6 +2276,7 @@
         text,
         answer,
         coins,
+        mode,
         played: false
       });
 
@@ -2307,7 +2286,7 @@
       renderPoolModalTabs();
       renderPoolQuestionsList();
       renderPoolStatusBar();
-      showToast('Neue Frage zum Pool hinzugefügt!');
+      showToast('Neue Aufgabe zum Pool hinzugefügt!');
     }
 
     function importBulkQuestions() {
@@ -2325,12 +2304,14 @@
         if (!text) return;
         const answer = parts[1] || '';
         const coins = parts[2] ? (parseInt(parts[2], 10) || 3) : 3;
+        const mode = parts[3] ? parseModeValue(parts[3]) : 'einzel';
 
         questionPool[activePoolModalCat].push({
           id: `${activePoolModalCat}_${Date.now()}_${idx}`,
           text,
           answer,
           coins,
+          mode,
           played: false
         });
         addedCount++;
@@ -2341,7 +2322,7 @@
       renderPoolModalTabs();
       renderPoolQuestionsList();
       renderPoolStatusBar();
-      showToast(`${addedCount} Fragen in „${CATEGORIES[activePoolModalCat].name}“ importiert!`);
+      showToast(`${addedCount} Aufgaben in „${CATEGORIES[activePoolModalCat].name}“ importiert!`);
     }
 
     function renderPoolQuestionsList() {
@@ -2361,38 +2342,62 @@
         return;
       }
 
-      container.innerHTML = list.map((q) => `
-        <div class="rounded-2xl p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5
-          ${q.played
-            ? 'bg-slate-950/45 border-white/10 opacity-65'
-            : 'bg-slate-950/85 border-amber-400/25'}">
-          <div class="min-w-0 flex-1 space-y-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider
-                ${q.played
-                  ? 'bg-slate-800 text-slate-400'
-                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'}">
-                ${q.played ? '✓ Bereits gespielt' : '● Bereit'}
-              </span>
-              <span class="text-[11px] font-bold text-amber-300">🪙 ${q.coins} Münzen</span>
-            </div>
-            <div class="text-sm font-bold text-white break-words">${escapeHtml(q.text)}</div>
-            ${q.answer ? `<div class="text-xs text-sky-300 break-words">💡 ${escapeHtml(q.answer)}</div>` : ''}
-          </div>
+      container.innerHTML = list.map((q) => {
+        const isCoop = q.mode === 'gemeinschaft';
+        return `
+          <div class="rounded-2xl p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5
+            ${q.played
+              ? 'bg-slate-950/45 border-white/10 opacity-65'
+              : 'bg-slate-950/85 border-amber-400/25'}">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider
+                  ${q.played
+                    ? 'bg-slate-800 text-slate-400'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'}">
+                  ${q.played ? '✓ Bereits gespielt' : '● Bereit'}
+                </span>
 
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="toggleQuestionPlayedState('${activePoolModalCat}', '${q.id}')"
-              class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">
-              ${q.played ? 'Wieder freigeben' : 'Als gespielt markieren'}
-            </button>
-            <button onclick="deleteQuestionFromPool('${activePoolModalCat}', '${q.id}')"
-              class="w-8 h-8 rounded-xl bg-rose-950/90 hover:bg-rose-900 text-rose-300 text-xs font-bold border border-rose-500/30"
-              title="Frage löschen">
-              🗑️
-            </button>
+                <button onclick="toggleQuestionModeInPool('${activePoolModalCat}', '${q.id}')"
+                  title="Klicken zum Wechseln zwischen Einzelspiel (alleine) und Gemeinschaftsspiel (alle)"
+                  class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border transition flex items-center gap-1
+                  ${isCoop
+                    ? 'bg-amber-400 text-slate-950 border-yellow-200 shadow-sm'
+                    : 'bg-sky-900/90 text-sky-200 border-sky-400/45 hover:bg-sky-800'}">
+                  <span>${isCoop ? '👥 Gemeinsam (Alle)' : '👤 Alleine (Einzel)'}</span>
+                </button>
+
+                <span class="text-[11px] font-bold text-amber-300">🪙 ${q.coins} Münzen</span>
+              </div>
+              <div class="text-sm font-bold text-white break-words">${escapeHtml(q.text)}</div>
+              ${q.answer ? `<div class="text-xs text-sky-300 break-words">💡 ${escapeHtml(q.answer)}</div>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleQuestionPlayedState('${activePoolModalCat}', '${q.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">
+                ${q.played ? 'Wieder freigeben' : 'Als gespielt markieren'}
+              </button>
+              <button onclick="deleteQuestionFromPool('${activePoolModalCat}', '${q.id}')"
+                class="w-8 h-8 rounded-xl bg-rose-950/90 hover:bg-rose-900 text-rose-300 text-xs font-bold border border-rose-500/30"
+                title="Frage löschen">
+                🗑️
+              </button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function toggleQuestionModeInPool(catId, qId) {
+      const q = (questionPool[catId] || []).find(item => item.id === qId);
+      if (!q) return;
+      q.mode = q.mode === 'gemeinschaft' ? 'einzel' : 'gemeinschaft';
+      saveStateToStorage();
+      renderPoolQuestionsList();
+      if (currentDrawnQuestion && currentDrawnQuestion.questionObj && currentDrawnQuestion.questionObj.id === qId) {
+        updateSelectedFieldCard();
+      }
     }
 
     function toggleQuestionPlayedState(catId, qId) {
@@ -2431,57 +2436,27 @@
     }
 
     /*************************************************************************
-     * 12. MODAL: FELD-KATEGORIEN & SPIELMODUS AUF DEM BRETT ANPASSEN
+     * 12. MODAL: FELD-KATEGORIEN AUF DEM BRETT ANPASSEN
      *************************************************************************/
     function openFieldTypesModal() {
       const grid = document.getElementById('field-types-grid');
       grid.innerHTML = BOARD_LAYOUT.map(base => {
         const catId = getFieldCategoryId(base.id);
         const cat = CATEGORIES[catId] || CATEGORIES.quiz;
-        const isStart = catId === 'start';
-        const mode = getFieldMode(base.id);
-        const isCoop = mode === 'gemeinschaft';
 
         return `
-          <div class="rounded-2xl bg-slate-950/85 border ${isCoop && !isStart ? 'border-amber-400/45' : 'border-white/10'} p-3 flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
-                      style="background:${cat.color}">${cat.icon}</span>
-                <span class="font-display text-xs font-bold text-amber-300">Feld #${String(base.id).padStart(2, '0')}</span>
-              </div>
-              <select onchange="changeBoardNodeCategory(${base.id}, this.value)"
-                class="rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-xs text-white font-bold max-w-[165px]">
-                ${Object.values(CATEGORIES).map(c =>
-                  `<option value="${c.id}" ${c.id === catId ? 'selected' : ''}>${c.icon} ${c.name}</option>`
-                ).join('')}
-              </select>
+          <div class="rounded-2xl bg-slate-950/85 border border-white/10 p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white"
+                    style="background:${cat.color}">${cat.icon}</span>
+              <span class="font-display text-xs font-bold text-amber-300">Feld #${String(base.id).padStart(2, '0')}</span>
             </div>
-
-            ${isStart ? `
-              <div class="text-[11px] text-emerald-300/80 font-bold text-center py-1 rounded-lg bg-emerald-950/40 border border-emerald-500/20">
-                🔔 Startfeld (kein Spielmodus)
-              </div>
-            ` : `
-              <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-                <button onclick="changeBoardNodeMode(${base.id}, 'einzel')"
-                  class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1
-                  ${!isCoop
-                    ? 'bg-sky-600 text-white border-sky-300 shadow'
-                    : 'bg-slate-900/90 text-slate-400 border-white/10 hover:text-white'}">
-                  <span>👤</span>
-                  <span>Einzelspiel</span>
-                </button>
-                <button onclick="changeBoardNodeMode(${base.id}, 'gemeinschaft')"
-                  class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1
-                  ${isCoop
-                    ? 'bg-amber-400 text-slate-950 border-yellow-200 shadow'
-                    : 'bg-slate-900/90 text-slate-400 border-white/10 hover:text-white'}">
-                  <span>👥</span>
-                  <span>Gemeinschaft</span>
-                </button>
-              </div>
-            `}
+            <select onchange="changeBoardNodeCategory(${base.id}, this.value)"
+              class="rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-xs text-white font-bold max-w-[165px]">
+              ${Object.values(CATEGORIES).map(c =>
+                `<option value="${c.id}" ${c.id === catId ? 'selected' : ''}>${c.icon} ${c.name}</option>`
+              ).join('')}
+            </select>
           </div>
         `;
       }).join('');
@@ -2494,16 +2469,6 @@
 
     function changeBoardNodeCategory(nodeId, newCatId) {
       fieldCategories[nodeId] = newCatId;
-      saveStateToStorage();
-      renderBoardNodes();
-      openFieldTypesModal();
-      if (nodeId === selectedNodeId) {
-        updateSelectedFieldCard();
-      }
-    }
-
-    function changeBoardNodeMode(nodeId, newMode) {
-      fieldModes[nodeId] = newMode === 'gemeinschaft' ? 'gemeinschaft' : 'einzel';
       saveStateToStorage();
       renderBoardNodes();
       openFieldTypesModal();
