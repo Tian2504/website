@@ -186,32 +186,17 @@
 
         <!-- Aktions-Buttons oben rechts -->
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button onclick="openRestartConfirmModal()"
-            class="btn-festive px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 text-xs sm:text-sm font-extrabold text-white border border-rose-300/60 flex items-center gap-1.5"
-            title="Alle Münzen auf 0, Figuren auf Start und alle Fragen wieder freigeben">
-            <span>🔄</span>
-            <span>Game neu starten</span>
-          </button>
-
-          <button onclick="toggleSnow()" id="btn-snow-toggle"
-            class="btn-festive px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-sky-200 border border-sky-400/30 flex items-center gap-1"
-            title="Schneefall ein-/ausschalten">
-            <span>❄️</span>
-            <span class="hidden sm:inline">Schnee:</span>
-            <span id="snow-status-label" class="text-amber-300">AN</span>
-          </button>
+          <div id="exhausted-counter-badge"
+            class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/45 text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1.5"
+            title="Das Spiel endet automatisch, sobald 3 der 6 Kategorien komplett aufgebraucht sind">
+            <span>🏁</span>
+            <span>Aufgebrauchte Kategorien: <strong id="exhausted-count-text" class="text-white">0 / 3</strong></span>
+          </div>
 
           <button onclick="openPoolModal()"
             class="btn-festive px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 text-xs sm:text-sm font-bold text-white border border-emerald-300/50 flex items-center gap-1.5">
-            <span>📚</span>
+            <span>📝</span>
             <span>Fragen-Pool verwalten</span>
-          </button>
-
-          <button onclick="openFieldTypesModal()"
-            class="btn-festive px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-amber-200 border border-amber-400/35 flex items-center gap-1"
-            title="Feld-Kategorien auf dem Brett anpassen">
-            <span>🗺️</span>
-            <span class="hidden md:inline">Felder</span>
           </button>
 
           <button onclick="downloadJsonBackup()"
@@ -228,12 +213,26 @@
             <span>Backup laden (.json)</span>
           </button>
 
-          <button onclick="exportForGitHubPages()"
-            class="btn-festive px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 text-xs sm:text-sm font-extrabold border border-yellow-200 flex items-center gap-1"
-            title="Fertige index.html für GitHub Pages herunterladen">
-            <span>⬇️</span>
-            <span class="hidden sm:inline">GitHub Pages (<code class="font-mono text-xs">index.html</code>)</span>
-            <span class="sm:hidden">HTML Export</span>
+          <button onclick="openRestartConfirmModal()"
+            class="btn-festive px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 text-xs sm:text-sm font-extrabold text-white border border-rose-300/60 flex items-center gap-1.5"
+            title="Alle Münzen auf 0, Figuren auf Start und alle Fragen wieder freigeben">
+            <span>🔄</span>
+            <span>Game neu starten</span>
+          </button>
+
+          <button onclick="toggleSnow()" id="btn-snow-toggle"
+            class="btn-festive px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-sky-200 border border-sky-400/30 flex items-center gap-1"
+            title="Schneefall ein-/ausschalten">
+            <span>❄️</span>
+            <span class="hidden sm:inline">Schnee:</span>
+            <span id="snow-status-label" class="text-amber-300">AN</span>
+          </button>
+
+          <button onclick="openFieldTypesModal()"
+            class="btn-festive px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-amber-200 border border-amber-400/35 flex items-center gap-1"
+            title="Feld-Kategorien auf dem Brett anpassen">
+            <span>🗺️</span>
+            <span class="hidden md:inline">Felder</span>
           </button>
         </div>
       </div>
@@ -544,24 +543,29 @@
                   Startfeld
                 </span>
               </div>
-              <div id="selected-pool-counter" class="text-xs font-bold text-emerald-300 mt-1">
+              <div id="selected-pool-counter" class="text-xs text-slate-300 font-bold mt-1">
                 Weihnachts-Startpunkt
               </div>
             </div>
           </div>
 
-          <!-- Button: Fehlklick -> gezogene Frage zurück in den Pool legen -->
           <button onclick="returnCurrentQuestionToPool()" id="btn-return-question"
-            class="hidden btn-festive px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-amber-200 border border-amber-400/35 text-[11px] font-bold shrink-0"
-            title="Versehentlich geklickt? Legt diese Frage wieder ungespielt zurück in den Pool.">
-            ↩ Fehlklick: Zurück in Pool
+            class="hidden shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-bold border border-amber-400/30"
+            title="Versehentlich gezogene Frage ungespielt in den Pool zurücklegen">
+            ↩ Zurück in Pool
           </button>
         </div>
 
-        <!-- Warnbanner falls dies die LETZTE Frage der Kategorie ist -->
+        <!-- Warnbanner falls dies die LETZTE Frage der 3. Kategorie ist (Finale!) -->
         <div id="last-question-warning" class="hidden mt-3 rounded-2xl bg-gradient-to-r from-rose-950/95 to-amber-950/90 border border-amber-400/70 px-3.5 py-2.5 text-xs font-bold text-amber-200 flex items-center gap-2">
-          <span class="text-lg">⚠️</span>
-          <span>Letzte Frage dieser Kategorie! Nach Vergabe der Münzen endet das Spiel automatisch mit der Siegerehrung.</span>
+          <span class="text-lg">🏆</span>
+          <span id="last-question-warning-text">Finale Frage! Dies ist die letzte Frage der 3. aufgebrauchten Kategorie – nach Vergabe der Münzen startet die Siegerehrung.</span>
+        </div>
+
+        <!-- Hinweisbanner wenn Kategorie 1 oder 2 leer wurde (Spiel läuft weiter!) -->
+        <div id="category-milestone-banner" class="hidden mt-3 rounded-2xl bg-sky-950/90 border border-sky-400/55 px-3.5 py-2.5 text-xs font-bold text-sky-100 flex items-center gap-2">
+          <span class="text-lg">📣</span>
+          <span id="category-milestone-text">1. Kategorie aufgebraucht! Noch 2 Kategorien bis zum großen Finale.</span>
         </div>
 
         <!-- Gezogene Frage / Spielaufgabe -->
@@ -580,6 +584,16 @@
             <h2 id="drawn-question-title" class="text-lg sm:text-xl font-bold text-white leading-snug whitespace-pre-line">
               Willkommen im Weihnachts-Wunderland!
             </h2>
+
+            <!-- Ausweich-Auswahl falls aktuelle Feld-Kategorie bereits 0 Fragen hat -->
+            <div id="fallback-categories-box" class="hidden mt-3 pt-3 border-t border-white/10 space-y-2">
+              <div class="text-xs font-bold text-amber-300">
+                Diese Kategorie ist bereits komplett aufgebraucht! Wähle direkt eine noch verfügbare Kategorie für diese Runde:
+              </div>
+              <div id="fallback-categories-buttons" class="flex flex-wrap gap-1.5">
+                <!-- Dynamisch per JS -->
+              </div>
+            </div>
 
             <!-- Optionale Lösung / Regel (für Spielleiter ein-/ausblendbar) -->
             <div id="drawn-answer-wrapper" class="hidden mt-3 pt-2.5 border-t border-white/10">
@@ -1128,8 +1142,8 @@
     // Aktuell gezogene Frage auf dem Brett
     let currentDrawnQuestion = null; // { categoryId, questionObj }
     let answerRevealed = false;
-    let gameEndedByEmptyCategory = false;
-    let emptyCategoryName = '';
+    let gameEndedByThreeCategories = false;
+    let lastExhaustedCategoryName = '';
 
     // Manuell eingestellte Münzen für die aktuelle Runde
     let pendingCoins = { group1: 0, group2: 0, group3: 0, group4: 0 };
@@ -1298,7 +1312,7 @@
           if (parsed.selectedNodeId) selectedNodeId = parsed.selectedNodeId;
 
           currentDrawnQuestion = null;
-          gameEndedByEmptyCategory = false;
+          gameEndedByThreeCategories = false;
           pendingCoins = { group1: 0, group2: 0, group3: 0, group4: 0 };
 
           saveStateToStorage();
@@ -1317,38 +1331,6 @@
         }
       };
       reader.readAsText(file);
-    }
-
-    // Exportiert fertige index.html für GitHub Pages
-    function exportForGitHubPages() {
-      const docClone = document.documentElement.cloneNode(true);
-      const embeddedScript = docClone.querySelector('#board-embedded-data');
-      if (embeddedScript) {
-        embeddedScript.textContent = JSON.stringify({
-          groups,
-          fieldCategories,
-          questionPool
-        }, null, 2);
-      }
-
-      ['#pool-modal', '#field-types-modal', '#restart-confirm-modal', '#winner-modal', '#toast-banner'].forEach(sel => {
-        const el = docClone.querySelector(sel);
-        if (el) el.classList.add('hidden');
-      });
-
-      const finalHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
-      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'index.html';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      showToast('index.html mit deinem gesamten Fragen-Pool exportiert!');
     }
 
     /*************************************************************************
@@ -1381,8 +1363,8 @@
       selectedNodeId = 1;
       currentDrawnQuestion = null;
       answerRevealed = false;
-      gameEndedByEmptyCategory = false;
-      emptyCategoryName = '';
+      gameEndedByThreeCategories = false;
+      lastExhaustedCategoryName = '';
       pendingCoins = { group1: 0, group2: 0, group3: 0, group4: 0 };
       lastCoinSnapshot = null;
       document.getElementById('btn-undo-coins').disabled = true;
@@ -1401,7 +1383,7 @@
     }
 
     /*************************************************************************
-     * 7. FRAGEN-POOL LOGIK (ZUFÄLLIG OHNE DOPPELUNG + SPIELENDE BEI LEERER KATEGORIE)
+     * 7. FRAGEN-POOL LOGIK (ZUFÄLLIG OHNE DOPPELUNG + SPIELENDE BEI 3 LEEREN KATEGORIEN)
      *************************************************************************/
     function getFieldCategoryId(nodeId) {
       if (fieldCategories[nodeId] && CATEGORIES[fieldCategories[nodeId]]) {
@@ -1416,27 +1398,26 @@
       return list.filter(q => !q.played);
     }
 
-    function drawRandomQuestionForField(nodeId) {
-      const catId = getFieldCategoryId(nodeId);
-      selectedNodeId = nodeId;
-      answerRevealed = false;
+    function getExhaustedCategories() {
+      return PLAYABLE_CATEGORY_IDS.filter(catId => {
+        const list = questionPool[catId] || [];
+        return list.length > 0 && getUnplayedQuestions(catId).length === 0;
+      });
+    }
 
-      if (catId === 'start') {
-        currentDrawnQuestion = null;
-        updateSelectedFieldCard();
-        return;
-      }
-
+    function drawRandomQuestionFromCategory(catId) {
       const catMeta = CATEGORIES[catId];
       const unplayed = getUnplayedQuestions(catId);
 
-      // Prüfen, ob die Kategorie bereits leer ist
+      // Falls diese Kategorie bereits leer ist
       if (unplayed.length === 0) {
         currentDrawnQuestion = null;
-        gameEndedByEmptyCategory = true;
-        emptyCategoryName = catMeta.name;
+        if (getExhaustedCategories().length >= 3) {
+          gameEndedByThreeCategories = true;
+          openWinnerCelebration('3 Kategorien sind komplett aufgebraucht!');
+          return;
+        }
         updateSelectedFieldCard();
-        openWinnerCelebration(`Die Kategorie „${catMeta.name}“ hat keine Fragen mehr!`);
         return;
       }
 
@@ -1450,13 +1431,20 @@
         questionObj: chosen
       };
 
-      // Prüfen, ob dies die allerletzte Frage dieser Kategorie war
-      const remainingAfterDraw = getUnplayedQuestions(catId).length;
-      if (remainingAfterDraw === 0) {
-        gameEndedByEmptyCategory = true;
-        emptyCategoryName = catMeta.name;
+      const exhaustedNow = getExhaustedCategories();
+      const remainingInThisCat = getUnplayedQuestions(catId).length;
+
+      if (remainingInThisCat === 0) {
+        lastExhaustedCategoryName = catMeta.name;
+        if (exhaustedNow.length >= 3) {
+          gameEndedByThreeCategories = true;
+        } else {
+          gameEndedByThreeCategories = false;
+          const remainingToEnd = 3 - exhaustedNow.length;
+          showToast(`${exhaustedNow.length}. Kategorie (${catMeta.name}) aufgebraucht! Noch ${remainingToEnd} bis zum Finale.`);
+        }
       } else {
-        gameEndedByEmptyCategory = false;
+        gameEndedByThreeCategories = false;
       }
 
       saveStateToStorage();
@@ -1464,11 +1452,25 @@
       updateSelectedFieldCard();
     }
 
+    function drawRandomQuestionForField(nodeId) {
+      const catId = getFieldCategoryId(nodeId);
+      selectedNodeId = nodeId;
+      answerRevealed = false;
+
+      if (catId === 'start') {
+        currentDrawnQuestion = null;
+        updateSelectedFieldCard();
+        return;
+      }
+
+      drawRandomQuestionFromCategory(catId);
+    }
+
     function returnCurrentQuestionToPool() {
       if (!currentDrawnQuestion) return;
       currentDrawnQuestion.questionObj.played = false;
       currentDrawnQuestion = null;
-      gameEndedByEmptyCategory = false;
+      gameEndedByThreeCategories = false;
       saveStateToStorage();
       renderPoolStatusBar();
       updateSelectedFieldCard();
@@ -1737,6 +1739,18 @@
 
     function renderPoolStatusBar() {
       const bar = document.getElementById('pool-status-bar');
+      const exhaustedCount = getExhaustedCategories().length;
+      const counterTextEl = document.getElementById('exhausted-count-text');
+      const counterBadgeEl = document.getElementById('exhausted-counter-badge');
+      if (counterTextEl) {
+        counterTextEl.textContent = `${Math.min(exhaustedCount, 3)} / 3`;
+      }
+      if (counterBadgeEl) {
+        counterBadgeEl.className = exhaustedCount >= 2
+          ? 'px-3 py-1.5 rounded-xl bg-rose-950/90 border border-rose-400 text-xs sm:text-sm font-extrabold text-rose-200 flex items-center gap-1.5 animate-pulse'
+          : 'px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/45 text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1.5';
+      }
+
       const itemsHtml = PLAYABLE_CATEGORY_IDS.map(catId => {
         const cat = CATEGORIES[catId];
         const total = (questionPool[catId] || []).length;
@@ -1745,7 +1759,7 @@
         const isLow = left === 1;
 
         let badgeClass = 'bg-slate-900/90 border-white/15 text-slate-200';
-        if (isEmpty) badgeClass = 'bg-rose-950 border-rose-500 text-rose-200 animate-pulse';
+        if (isEmpty) badgeClass = 'bg-rose-950 border-rose-500 text-rose-200';
         else if (isLow) badgeClass = 'bg-amber-950 border-amber-400 text-amber-200';
 
         return `
@@ -1755,6 +1769,7 @@
             <span>${cat.icon}</span>
             <span>${cat.short}:</span>
             <span class="font-display text-xs ${isEmpty ? 'text-rose-300' : (isLow ? 'text-amber-300' : 'text-emerald-300')}">${left}/${total}</span>
+            ${isEmpty ? '<span class="text-[9px] uppercase bg-rose-600/60 px-1 rounded">Leer</span>' : ''}
           </button>
         `;
       }).join('');
@@ -1762,7 +1777,7 @@
       bar.innerHTML = `
         <div class="flex items-center gap-1.5 text-amber-300 font-extrabold">
           <span>📊</span>
-          <span>Verbleibende Fragen im Pool:</span>
+          <span>Verbleibende Fragen (Spielende bei 3 leeren Kategorien):</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           ${itemsHtml}
@@ -1840,8 +1855,10 @@
       renderTopScoreboard();
       renderAwardCoinsRows();
 
-      if (gameEndedByEmptyCategory) {
-        openWinnerCelebration(`Die Kategorie „${emptyCategoryName}“ ist komplett leer gespielt!`);
+      const exhaustedNow = getExhaustedCategories();
+      if (gameEndedByThreeCategories || exhaustedNow.length >= 3) {
+        const names = exhaustedNow.map(id => CATEGORIES[id].name).join(', ');
+        openWinnerCelebration(`3 Kategorien sind aufgebraucht (${names})!`);
       } else {
         showToast('Münzen wurden auf die Gruppenkonten gutgeschrieben!');
       }
@@ -1935,28 +1952,48 @@
 
       const returnBtn = document.getElementById('btn-return-question');
       const warnBanner = document.getElementById('last-question-warning');
+      const milestoneBanner = document.getElementById('category-milestone-banner');
+      const milestoneText = document.getElementById('category-milestone-text');
+      const fallbackBox = document.getElementById('fallback-categories-box');
+      const fallbackBtns = document.getElementById('fallback-categories-buttons');
       const coinsBadge = document.getElementById('question-suggested-coins');
       const answerWrapper = document.getElementById('drawn-answer-wrapper');
       const answerBox = document.getElementById('drawn-question-answer');
       const titleEl = document.getElementById('drawn-question-title');
       const poolCounterEl = document.getElementById('selected-pool-counter');
 
+      const exhaustedList = getExhaustedCategories();
+      const exhaustedCount = exhaustedList.length;
+
+      // Meilenstein-Banner bei 1 oder 2 aufgebrauchten Kategorien anzeigen
+      if (exhaustedCount === 1 || exhaustedCount === 2) {
+        const leftCats = 3 - exhaustedCount;
+        milestoneText.textContent = `${exhaustedCount}. Kategorie aufgebraucht! Noch ${leftCats} ${leftCats === 1 ? 'Kategorie' : 'Kategorien'} bis zum großen Finale.`;
+        milestoneBanner.classList.remove('hidden');
+      } else {
+        milestoneBanner.classList.add('hidden');
+      }
+
       if (catId === 'start') {
         poolCounterEl.textContent = 'Weihnachts-Startpunkt';
         titleEl.textContent = 'Startfeld: Wählt eine Gruppe aus und zieht ihre Figur auf ein Spielfeld!';
         returnBtn.classList.add('hidden');
         warnBanner.classList.add('hidden');
+        fallbackBox.classList.add('hidden');
         coinsBadge.classList.add('hidden');
         answerWrapper.classList.add('hidden');
       } else {
-        const total = (questionPool[catId] || []).length;
-        const left = getUnplayedQuestions(catId).length;
-        poolCounterEl.textContent = `Verbleibend in „${catMeta.name}“: ${left} von ${total} Fragen`;
+        const activeCatId = currentDrawnQuestion ? currentDrawnQuestion.categoryId : catId;
+        const activeCatMeta = CATEGORIES[activeCatId] || catMeta;
+        const total = (questionPool[activeCatId] || []).length;
+        const left = getUnplayedQuestions(activeCatId).length;
+        poolCounterEl.textContent = `Verbleibend in „${activeCatMeta.name}“: ${left} von ${total} Fragen`;
 
-        if (currentDrawnQuestion && currentDrawnQuestion.categoryId === catId) {
+        if (currentDrawnQuestion) {
           const q = currentDrawnQuestion.questionObj;
           titleEl.textContent = q.text;
           returnBtn.classList.remove('hidden');
+          fallbackBox.classList.add('hidden');
 
           coinsBadge.textContent = `🪙 Richtwert: ${q.coins} Münzen`;
           coinsBadge.classList.remove('hidden');
@@ -1971,19 +2008,41 @@
             answerWrapper.classList.add('hidden');
           }
 
-          if (left === 0) {
+          if (left === 0 && exhaustedCount >= 3) {
             warnBanner.classList.remove('hidden');
           } else {
             warnBanner.classList.add('hidden');
           }
         } else {
-          titleEl.textContent = left === 0
-            ? `Keine Fragen mehr in „${catMeta.name}“ übrig!`
-            : `Klicke das Feld an, um eine zufällige Aufgabe aus „${catMeta.name}“ zu ziehen.`;
           returnBtn.classList.add('hidden');
           warnBanner.classList.add('hidden');
           coinsBadge.classList.add('hidden');
           answerWrapper.classList.add('hidden');
+
+          if (left === 0) {
+            titleEl.textContent = `Die Kategorie „${catMeta.name}“ hat keine Fragen mehr!`;
+            const availableCats = PLAYABLE_CATEGORY_IDS.filter(id => getUnplayedQuestions(id).length > 0);
+            if (availableCats.length > 0) {
+              fallbackBtns.innerHTML = availableCats.map(id => {
+                const c = CATEGORIES[id];
+                const rem = getUnplayedQuestions(id).length;
+                return `
+                  <button onclick="drawRandomQuestionFromCategory('${id}')"
+                    class="btn-festive px-3 py-1.5 rounded-xl text-xs font-extrabold text-white border border-white/25 flex items-center gap-1.5"
+                    style="background:${c.color}">
+                    <span>${c.icon}</span>
+                    <span>${c.name} (${rem})</span>
+                  </button>
+                `;
+              }).join('');
+              fallbackBox.classList.remove('hidden');
+            } else {
+              fallbackBox.classList.add('hidden');
+            }
+          } else {
+            titleEl.textContent = `Klicke das Feld an, um eine zufällige Aufgabe aus „${catMeta.name}“ zu ziehen.`;
+            fallbackBox.classList.add('hidden');
+          }
         }
       }
 
@@ -2268,7 +2327,8 @@
       PLAYABLE_CATEGORY_IDS.forEach(catId => {
         (questionPool[catId] || []).forEach(q => { q.played = false; });
       });
-      gameEndedByEmptyCategory = false;
+      gameEndedByThreeCategories = false;
+      lastExhaustedCategoryName = '';
       currentDrawnQuestion = null;
       saveStateToStorage();
       renderPoolModalTabs();
