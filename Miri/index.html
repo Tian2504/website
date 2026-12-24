@@ -32,6 +32,21 @@
             'light-on': '0 0 14px 2px rgba(225, 6, 0, 0.72), inset 0 0 6px rgba(255, 110, 100, 0.5)',
             'light-idle': 'inset 0 0 4px rgba(225, 6, 0, 0.14)',
           },
+          keyframes: {
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%, 60%': { transform: 'translateX(-6px)' },
+              '40%, 80%': { transform: 'translateX(6px)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(6px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+          },
+          animation: {
+            shake: 'shake 0.36s ease-in-out',
+            'fade-in': 'fadeIn 0.45s ease-out forwards',
+          },
         },
       },
     };
@@ -203,15 +218,73 @@
       ></span>
     </div>
 
+    <!-- Passwortabfrage: verbirgt Countdown und Zieldatum bis zur korrekten Eingabe -->
+    <section
+      id="passwordGate"
+      aria-label="Passwortabfrage"
+      class="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/[0.06] bg-[#0a0a0a]/80 px-6 py-7 backdrop-blur-sm sm:max-w-sm sm:px-8 sm:py-8"
+    >
+      <!-- Dezentes Schloss-Icon im einheitlichen Motorsport-Rot -->
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="mb-4 h-5 w-5 text-[#e10600]/80"
+      >
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+
+      <label
+        for="passwordInput"
+        class="mb-5 text-[11px] font-medium uppercase tracking-[0.28em] text-neutral-400"
+      >
+        Passwort eingeben
+      </label>
+
+      <form id="passwordForm" class="flex w-full flex-col gap-3.5" novalidate>
+        <input
+          id="passwordInput"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="••••"
+          aria-describedby="passwordError"
+          class="w-full rounded-xl border border-white/[0.1] bg-[#050505] px-4 py-3 text-center text-lg font-medium tabular-nums tracking-[0.35em] text-white placeholder-neutral-700 transition-colors duration-200 focus:border-[#e10600]/75 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e10600]/60"
+        />
+
+        <!-- Fehlerhinweis ohne alert() -->
+        <p
+          id="passwordError"
+          role="alert"
+          class="hidden text-center text-xs font-medium tracking-wide text-[#ff4d47]"
+        >
+          Falsches Passwort. Bitte erneut versuchen.
+        </p>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl border border-[#e10600]/45 bg-[#e10600]/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.26em] text-[#ff554f] transition-all duration-200 hover:border-[#e10600]/85 hover:bg-[#e10600]/25 hover:text-white active:scale-[0.99] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e10600]"
+        >
+          Entsperren
+        </button>
+      </form>
+    </section>
+
     <!--
       Einheitliches Countdown-Raster:
       7 Spalten (4 Zahlenblöcke + 3 exakt zentrierte Doppelpunkte),
       damit auf jedem Gerät von Handy bis Desktop nichts verrutscht.
+      Bleibt bis zur Passworteingabe verborgen.
     -->
     <section
       id="countdown"
-      aria-label="Countdown bis zum 09.01.2027"
-      class="grid w-full max-w-3xl grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-x-1 gap-y-2.5 text-center sm:gap-x-3 sm:gap-y-4 md:gap-x-5"
+      aria-label="Countdown"
+      class="hidden w-full max-w-3xl grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-x-1 gap-y-2.5 text-center sm:gap-x-3 sm:gap-y-4 md:gap-x-5"
     >
       <!-- Zeile 1: Rote, gleichmäßig gesetzte Zahlen (tabular-nums verhindert Springen) -->
       <span
@@ -318,20 +391,26 @@
       <rect x="0" y="0" width="180" height="4" fill="url(#kerbFade)" />
     </svg>
 
-    <p class="text-[11px] font-normal tabular-nums tracking-[0.34em] text-neutral-600 sm:text-xs">
+    <p
+      id="releaseDate"
+      class="hidden text-[11px] font-normal tabular-nums tracking-[0.34em] text-neutral-600 sm:text-xs"
+    >
       09.01.2027
     </p>
   </footer>
 
-  <!-- Ultrafeine 2px-Fortschrittslinie am unteren Bildschirmrand -->
-  <div aria-hidden="true" class="fixed bottom-0 left-0 right-0 z-20 h-[2px] w-full bg-white/[0.03]">
+  <!-- Ultrafeine 2px-Fortschrittslinie am unteren Bildschirmrand (erst nach Entsperren sichtbar) -->
+  <div
+    id="progressWrapper"
+    aria-hidden="true"
+    class="fixed bottom-0 left-0 right-0 z-20 hidden h-[2px] w-full bg-white/[0.03]"
+  >
     <div
       id="progressBar"
-      class="h-full w-0 bg-gradient-to-r from-[#5a0604] via-[#e10600]/80 to-[#e10600] transition-[width] duration-1000 ease-linear"
+      class="h-full w-0 bg-gradient-to-r from-[#e10600]/30 via-[#e10600]/80 to-[#e10600] transition-[width] duration-700 ease-out"
     ></div>
   </div>
 
-  <!-- Countdown-Logik & dezente Startampel-Animation -->
   <script>
     (function () {
       'use strict';
@@ -343,6 +422,9 @@
         // Referenz-Startdatum für die feine Fortschrittslinie unten (17. Dezember 2026)
         const START_MS = new Date('2026-12-17T00:00:00+01:00').getTime();
 
+        // Clientseitiges Passwort zum Entsperren (leicht anpassbar für statisches GitHub Pages)
+        const REQUIRED_PASSWORD = '3333';
+
         // DOM-Referenzen sammeln
         const daysEl = document.getElementById('days');
         const hoursEl = document.getElementById('hours');
@@ -352,57 +434,65 @@
         const progressBarEl = document.getElementById('progressBar');
         const startLightsBtn = document.getElementById('startLights');
         const lightDots = Array.from(document.querySelectorAll('[data-light]'));
+        const passwordGateEl = document.getElementById('passwordGate');
+        const passwordFormEl = document.getElementById('passwordForm');
+        const passwordInputEl = document.getElementById('passwordInput');
+        const passwordErrorEl = document.getElementById('passwordError');
+        const countdownEl = document.getElementById('countdown');
+        const releaseDateEl = document.getElementById('releaseDate');
+        const progressWrapperEl = document.getElementById('progressWrapper');
 
         // Interne Zustandsvariablen
         let countdownIntervalId = null;
         let isDemoSequenceRunning = false;
+        let isUnlocked = false;
         let sequenceTimers = [];
         let lastValues = { d: '', h: '', m: '', s: '' };
 
         /**
          * Formatiert Zahlen zweistellig mit führender Null (z. B. 7 -> "07").
+         * @param {number} value - Nicht-negative Ganzzahl.
+         * @returns {string} Formatierte Zeichenkette.
          */
         function padTwo(value) {
-          return String(value).padStart(2, '0');
+          return String(Math.max(0, value)).padStart(2, '0');
         }
 
         /**
-         * Aktualisiert den sichtbaren Zustand der 5 kleinen Lichter oben.
-         * @param {number} activeCount - Anzahl der leuchtenden Lichter von links (0 bis 5).
+         * Schaltet die ersten `count` Lichter der oberen Startampel rot ein.
+         * @param {number} count - Anzahl leuchtender Lichter (0 bis 5).
          */
-        function setLitLights(activeCount) {
-          lightDots.forEach((dot, index) => {
-            const isLit = index < activeCount;
-            if (isLit) {
-              dot.classList.remove('bg-[#160606]', 'border-white/[0.06]', 'shadow-light-idle');
-              dot.classList.add('bg-[#e10600]', 'border-[#ff6a64]/50', 'shadow-light-on');
-            } else {
-              dot.classList.remove('bg-[#e10600]', 'border-[#ff6a64]/50', 'shadow-light-on');
-              dot.classList.add('bg-[#160606]', 'border-white/[0.06]', 'shadow-light-idle');
-            }
+        function setLitLights(count) {
+          lightDots.forEach((dot, idx) => {
+            const isOn = idx < count;
+            dot.classList.toggle('bg-[#e10600]', isOn);
+            dot.classList.toggle('border-[#ff6e68]/70', isOn);
+            dot.classList.toggle('shadow-light-on', isOn);
+            dot.classList.toggle('bg-[#160606]', !isOn);
+            dot.classList.toggle('border-white/[0.06]', !isOn);
+            dot.classList.toggle('shadow-light-idle', !isOn);
           });
         }
 
         /**
-         * Stoppt eventuelle laufende Timer der interaktiven Startsequenz.
+         * Beendet alle laufenden Timeout-Timer der Startsequenz.
          */
         function clearSequenceTimers() {
-          sequenceTimers.forEach((id) => window.clearTimeout(id));
+          sequenceTimers.forEach((timerId) => window.clearTimeout(timerId));
           sequenceTimers = [];
         }
 
         /**
-         * Spielt beim Antippen/Klicken der kleinen Lichtleiste dezent eine
-         * kurze 5-Lichter-Sequenz ab und schaltet danach alle Lichter wieder aus.
+         * Spielt beim Klick/Tipp auf die Lichtleiste eine dezente 5-Lichter-Startsequenz ab.
          */
         function triggerEasterEggSequence() {
           if (isDemoSequenceRunning) {
             return;
           }
 
-          const remainingMs = TARGET_MS - Date.now();
-          // In den letzten 8 Sekunden vor Zielzeit hat der echte Countdown Vorrang.
-          if (remainingMs <= 8000) {
+          // In den letzten 5 Sekunden vor dem Ziel übernimmt der echte Countdown die Ampel
+          const remainingSeconds = Math.ceil((TARGET_MS - Date.now()) / 1000);
+          if (isUnlocked && remainingSeconds > 0 && remainingSeconds <= 5) {
             return;
           }
 
@@ -410,19 +500,97 @@
           clearSequenceTimers();
           setLitLights(0);
 
-          for (let step = 1; step <= 5; step++) {
-            const timerId = window.setTimeout(() => {
-              setLitLights(step);
-            }, step * 480);
+          for (let i = 1; i <= 5; i += 1) {
+            const timerId = window.setTimeout(() => setLitLights(i), i * 650);
             sequenceTimers.push(timerId);
           }
 
-          // Alle Lichter gleichzeitig aus ("Lights out") nach kurzem Halten
-          const offTimerId = window.setTimeout(() => {
+          // Kurze Pause wie beim Rennstart, dann „Lights out“
+          const lightsOutTimer = window.setTimeout(() => {
             setLitLights(0);
             isDemoSequenceRunning = false;
-          }, 5 * 480 + 850);
-          sequenceTimers.push(offTimerId);
+            if (isUnlocked) {
+              updateCountdown();
+            }
+          }, 5 * 650 + 950);
+          sequenceTimers.push(lightsOutTimer);
+        }
+
+        /**
+         * Blendet den Fehlerstatus im Passwort-Formular ein oder aus.
+         * @param {boolean} show - true für Fehlermeldung und roten Rahmen.
+         */
+        function setPasswordError(show) {
+          if (passwordErrorEl) {
+            passwordErrorEl.classList.toggle('hidden', !show);
+          }
+          if (passwordInputEl) {
+            passwordInputEl.classList.toggle('border-[#e10600]/80', show);
+            passwordInputEl.classList.toggle('border-white/[0.1]', !show);
+          }
+        }
+
+        /**
+         * Entsperrt Countdown, Zieldatum und Fortschrittslinie mit weichem Einblenden.
+         */
+        function unlockPage() {
+          if (isUnlocked) {
+            return;
+          }
+          isUnlocked = true;
+
+          setPasswordError(false);
+
+          if (passwordInputEl) {
+            passwordInputEl.value = '';
+          }
+          if (passwordGateEl) {
+            passwordGateEl.classList.add('hidden');
+          }
+          if (countdownEl) {
+            countdownEl.classList.remove('hidden');
+            countdownEl.classList.add('grid', 'animate-fade-in');
+          }
+          if (releaseDateEl) {
+            releaseDateEl.classList.remove('hidden');
+            releaseDateEl.classList.add('animate-fade-in');
+          }
+          if (progressWrapperEl) {
+            progressWrapperEl.classList.remove('hidden');
+          }
+
+          // Countdown sofort anzeigen und anschließend laufend aktualisieren
+          updateCountdown();
+          countdownIntervalId = window.setInterval(updateCountdown, 250);
+        }
+
+        /**
+         * Prüft das eingegebene Passwort beim Absenden des Formulars.
+         * @param {Event} event - Submit-Ereignis des Formulars.
+         */
+        function handlePasswordSubmit(event) {
+          event.preventDefault();
+
+          const entered = passwordInputEl ? passwordInputEl.value.trim() : '';
+
+          if (entered === REQUIRED_PASSWORD) {
+            unlockPage();
+            return;
+          }
+
+          setPasswordError(true);
+
+          // Dezente Schüttel-Animation für sofortiges visuelles Feedback
+          if (passwordFormEl) {
+            passwordFormEl.classList.remove('animate-shake');
+            void passwordFormEl.offsetWidth;
+            passwordFormEl.classList.add('animate-shake');
+          }
+
+          if (passwordInputEl) {
+            passwordInputEl.value = '';
+            passwordInputEl.focus();
+          }
         }
 
         /**
@@ -506,9 +674,13 @@
           startLightsBtn.addEventListener('click', triggerEasterEggSequence);
         }
 
-        // Sofort initial anzeigen und danach präzise jede Sekunde aktualisieren
-        updateCountdown();
-        countdownIntervalId = window.setInterval(updateCountdown, 250);
+        // Passwort-Formular verbinden (Countdown startet erst nach korrekter Eingabe)
+        if (passwordFormEl) {
+          passwordFormEl.addEventListener('submit', handlePasswordSubmit);
+        }
+        if (passwordInputEl) {
+          passwordInputEl.addEventListener('input', () => setPasswordError(false));
+        }
       } catch (err) {
         console.error('Fehler im Countdown-Skript:', err);
       }
